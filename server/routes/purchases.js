@@ -1,19 +1,24 @@
 import express from 'express';
 import { Purchase, Product } from '../models/index.js';
 import { mongoAvailable } from '../config/db.js';
+import { requireAuth } from '../middlewares/auth.js';
 import {
   apiSuccess, apiError, readLocalDb, writeLocalDb, createLocalId
 } from '../utils/helpers.js';
 
 const router = express.Router();
 
-// POST /api/purchases - record purchase order
-router.post('/', async (req, res) => {
+// POST /api/purchases - record purchase order (requires auth)
+router.post('/', requireAuth(['buyer', 'admin']), async (req, res) => {
   try {
     const body = req.body || {};
     const { buyerId, productId, quantityBought } = body;
     if (!buyerId || !productId || !quantityBought) {
       return apiError(res, 'missing_fields', 'Buyer ID, product ID, and quantity bought are required.', 400);
+    }
+
+    if (req.user && req.user.role !== 'admin' && String(req.user.id) !== String(buyerId)) {
+      return apiError(res, 'forbidden', 'You can only create purchase orders under your own account.', 403);
     }
 
     if (!mongoAvailable()) {
@@ -32,7 +37,6 @@ router.post('/', async (req, res) => {
       return apiSuccess(res, purchase, 'Purchase recorded (local mode)', 201);
     }
 
-    // Standard session transaction could be implemented here, but simple mongoose save works well
     const purchase = await Purchase.create(body);
     await Product.findByIdAndUpdate(productId, { isSoldOut: true });
 
@@ -42,10 +46,15 @@ router.post('/', async (req, res) => {
   }
 });
 
-// GET /api/purchases/buyer/:buyerId - fetch purchases for a buyer
-router.get('/buyer/:buyerId', async (req, res) => {
+// GET /api/purchases/buyer/:buyerId - fetch purchases for a buyer (requires auth)
+router.get('/buyer/:buyerId', requireAuth(['buyer', 'seller', 'admin']), async (req, res) => {
   const { buyerId } = req.params;
   const { page = 1, limit = 50 } = req.query;
+
+  if (req.user && req.user.role !== 'admin' && String(req.user.id) !== String(buyerId)) {
+    return apiError(res, 'forbidden', 'You are not authorized to view these purchase records.', 403);
+  }
+
   try {
     if (!mongoAvailable()) {
       const db = await readLocalDb();
@@ -60,7 +69,7 @@ router.get('/buyer/:buyerId', async (req, res) => {
       });
     }
 
-    const filter = { buyerId };
+    const filter = { buyerId: String(buyerId) };
     const skip = (Number(page) - 1) * Number(limit);
     const purchases = await Purchase.find(filter)
       .sort({ createdAt: -1 })
@@ -79,10 +88,15 @@ router.get('/buyer/:buyerId', async (req, res) => {
   }
 });
 
-// GET /api/purchases/seller/:sellerId - fetch purchases for a seller
-router.get('/seller/:sellerId', async (req, res) => {
+// GET /api/purchases/seller/:sellerId - fetch purchases for a seller (requires auth)
+router.get('/seller/:sellerId', requireAuth(['seller', 'admin']), async (req, res) => {
   const { sellerId } = req.params;
   const { page = 1, limit = 50 } = req.query;
+
+  if (req.user && req.user.role !== 'admin' && String(req.user.id) !== String(sellerId)) {
+    return apiError(res, 'forbidden', 'You are not authorized to view these order records.', 403);
+  }
+
   try {
     if (!mongoAvailable()) {
       const db = await readLocalDb();
@@ -97,7 +111,7 @@ router.get('/seller/:sellerId', async (req, res) => {
       });
     }
 
-    const filter = { sellerId };
+    const filter = { sellerId: String(sellerId) };
     const skip = (Number(page) - 1) * Number(limit);
     const purchases = await Purchase.find(filter)
       .sort({ createdAt: -1 })

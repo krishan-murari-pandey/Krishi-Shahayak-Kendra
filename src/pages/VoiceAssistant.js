@@ -5,7 +5,7 @@
 import { navigate } from '../router.js';
 import { t, getCurrentLang } from '../i18n/index.js';
 import { renderNavbar } from '../components/Navbar.js';
-import { getCurrentUser } from '../store.js';
+import { getCurrentUser, getAuthHeaders } from '../store.js';
 import { showToast } from '../components/Toast.js';
 
 const SERVER = '';
@@ -258,7 +258,7 @@ export function renderVoiceAssistant() {
     try {
       const res = await fetch(`${SERVER}/api/voice/query`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ query, lang, userId })
       });
 

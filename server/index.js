@@ -25,10 +25,16 @@ dotenv.config({ path: '.env.local', override: true });
 // Initialize Express App
 const app = express();
 
+// Enable trust proxy for serverless/reverse proxy environments (Vercel, Nginx, Heroku)
+app.set('trust proxy', 1);
+
 // ============================================================
-// Database Connection
+// Database Connection (Serverless Lazy Connect)
 // ============================================================
-connectDB();
+app.use(async (req, res, next) => {
+  await connectDB();
+  next();
+});
 
 // ============================================================
 // Middlewares Setup
@@ -49,14 +55,21 @@ app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 app.use(morgan('[:date[iso]] :method :url :status :response-time ms'));
 
 // CORS Configurations
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:3000',
+  process.env.FRONTEND_URL
+].filter(Boolean);
+
 app.use(cors({
   origin: (origin, callback) => {
-    const allowed = [
-      'http://localhost:5173', 'http://localhost:3000', 'http://127.0.0.1:5173',
-      'http://127.0.0.1:3000', process.env.FRONTEND_URL
-    ].filter(Boolean);
-    if (!origin || allowed.includes(origin)) return callback(null, true);
-    callback(null, true); // Dev mode default
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    if (process.env.NODE_ENV === 'production') {
+      return callback(new Error('CORS origin policy violation'));
+    }
+    return callback(null, true);
   },
   credentials: true
 }));
@@ -120,15 +133,19 @@ app.use((err, req, res, next) => {
     'internal_server_error',
     err?.message || 'An unexpected error occurred on the server.',
     err?.status || 500,
-    err?.stack
+    process.env.NODE_ENV !== 'production' ? err?.stack : null
   );
 });
 
 // ============================================================
-// Server Start
+// Server Start (Conditional for Serverless vs Local)
 // ============================================================
-app.listen(PORT, () => {
-  console.log(`\n🌾 Krishi Sahayak Kendra Backend API Refactored`);
-  console.log(`🚀 API Server running on http://localhost:${PORT}`);
-  console.log(`🔒 Security configurations and modular routes loaded successfully.`);
-});
+if (process.env.VERCEL !== '1' && !process.env.VERCEL_ENV) {
+  app.listen(PORT, () => {
+    console.log(`\n🌾 Krishi Sahayak Kendra Backend API Server`);
+    console.log(`🚀 Running locally on http://localhost:${PORT}`);
+    console.log(`🔒 Security configurations and modular routes active.`);
+  });
+}
+
+export default app;

@@ -4,12 +4,14 @@
 import { navigate } from '../router.js';
 import { t } from '../i18n/index.js';
 import { renderNavbar } from '../components/Navbar.js';
-import { getCurrentUser } from '../store.js';
+import { getCurrentUser, getAuthHeaders } from '../store.js';
 import { showToast } from '../components/Toast.js';
 
 async function fetchKeyStatus(userId) {
   try {
-    const res = await fetch(`/api/settings/gemini-key-status?userId=${encodeURIComponent(userId)}`);
+    const res = await fetch(`/api/settings/gemini-key-status?userId=${encodeURIComponent(userId)}`, {
+      headers: getAuthHeaders()
+    });
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -21,7 +23,7 @@ async function saveGeminiKey(userId, apiKey) {
   try {
     const res = await fetch('/api/settings/gemini-key', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify({ userId, apiKey })
     });
     if (!res.ok) return null;

@@ -8,11 +8,15 @@ import {
 
 const router = express.Router();
 
-// POST /api/expert/request - Create a new consultation request
-router.post('/request', async (req, res) => {
+// POST /api/expert/request - Create a new consultation request (requires auth)
+router.post('/request', requireAuth(['seller', 'buyer', 'admin']), async (req, res) => {
   const { farmerId, farmerName, farmerPhone, problem, cropType, image } = req.body || {};
   if (!farmerId || !problem) {
     return apiError(res, 'missing_fields', 'Farmer ID and problem description are required.', 400);
+  }
+
+  if (req.user && req.user.role !== 'admin' && String(req.user.id) !== String(farmerId)) {
+    return apiError(res, 'forbidden', 'You can only submit consultation requests for your own profile.', 403);
   }
 
   try {
@@ -35,7 +39,7 @@ router.post('/request', async (req, res) => {
   }
 });
 
-// GET /api/expert/requests - Fetch requests for admin panel
+// GET /api/expert/requests - Fetch requests for admin panel (requires admin auth)
 router.get('/requests', requireAuth(['admin']), async (req, res) => {
   const { page = 1, limit = 50 } = req.query;
   try {

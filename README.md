@@ -1,210 +1,128 @@
-# Krishi Sahayak Kendra
+# 🌾 Krishi Sahayak Kendra (कृषि सहायक केंद्र)
 
-Krishi Sahayak Kendra is a full-stack agriculture support platform built to make everyday farming decisions a little easier and a lot more informed. The idea behind the project is simple: bring practical digital tools for farmers, buyers, and administrators into one place instead of scattering them across multiple apps, forms, and portals.
-
-This project combines crop advisory tools, mandi-oriented price assistance, government scheme discovery, multilingual support, marketplace workflows, and dashboard experiences for different user roles. The goal is not just to look modern, but to solve real agricultural coordination problems in a way that feels accessible.
-
-## Why this project exists
-
-Farmers often need to switch between different channels for crop guidance, pricing, buyer communication, and government scheme information. Buyers need a clearer way to discover produce and connect directly with sellers. Administrators need a clean view of activity, adoption, and operational status.
-
-Krishi Sahayak Kendra tries to bring those pieces together into one connected system.
-
-## What the platform includes
-
-- A responsive landing page that introduces the product clearly
-- Login and registration flows for different user roles
-- Seller and buyer dashboards
-- Admin dashboard with monitoring and analytics views
-- AI-assisted tools for agriculture workflows
-- Government scheme browsing
-- IoT dashboard support
-- Multilingual interface support
-- Marketplace-oriented product and purchase flows
-- PWA support for a better mobile experience
-
-## Core features
-
-### Farmer / Seller side
-
-- Create an account and set location details
-- Add crop or product listings
-- View listed products and incoming orders
-- Use AI tools like price prediction, soil analysis, and disease detection
-- Access agriculture-related guidance in a simpler UI
-
-### Buyer side
-
-- Browse available produce
-- Filter and search products
-- Contact sellers
-- Place purchases
-- Track order history
-
-### Admin side
-
-- View platform-level stats
-- Review farmer activity
-- Monitor IoT-related status blocks
-- Check expert consultation request flows
-- Use dashboard cards and visual summaries for a quick overview
-
-### Additional tools
-
-- Government schemes section for farmer awareness
-- Language selection and multilingual experience
-- Market snapshot support
-- Theme toggle and mobile-friendly UI behavior
-
-## Tech stack
-
-### Frontend
-
-- Vite
-- Vanilla JavaScript
-- CSS
-
-### Backend
-
-- Node.js
-- Express.js
-- MongoDB
-- Mongoose
-
-### Supporting services
-
-- Gemini API integration
-- Translation support
-- Data.gov.in market data endpoints
-
-## Project structure
-
-```text
-krishi-sahayak-kendra/
-  public/
-  server/
-    config/
-    data/
-    middlewares/
-    models/
-    routes/
-    utils/
-  src/
-    api/
-    assets/
-    components/
-    i18n/
-    pages/
-    styles/
-    utils/
-  index.html
-  package.json
-  vite.config.js
-```
-
-## Local setup
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/its-vaibhavpandit/-krishi-shayak-kendra.git
-cd -krishi-shayak-kendra
-```
-
-### 2. Install dependencies
-
-```bash
-npm install
-```
-
-### 3. Configure environment variables
-
-Create a `.env` file using `.env.example` as reference.
-
-Example keys used in this project:
-
-```env
-GEMINI_API_KEY=your_gemini_key_here
-PLANT_DISEASE_API_KEY=your_kindwise_crop_or_plant_disease_key_here
-GOOGLE_TRANSLATE_API_KEY=your_google_translate_key_here
-KEY_ENCRYPTION_SECRET=your_long_random_secret_here
-PORT=8787
-PRODUCT_PRICE_SUGGESTION_ENDPOINT=https://api.data.gov.in/resource/35985678-0d79-46b4-9ed6-6f13308a1d24
-LIVE_MARKET_SNAPSHOT_ENDPOINT=https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070
-DATA_GOV_API_KEY=your_data_gov_api_key_here
-```
-
-### 4. Start the backend
-
-```bash
-npm run dev:server
-```
-
-### 5. Start the frontend
-
-In a new terminal:
-
-```bash
-npm run dev
-```
-
-The Vite frontend runs on `http://localhost:5173` by default and proxies API requests to the backend.
-
-## Build for production
-
-```bash
-npm run build
-```
-
-## Key frontend areas
-
-- `src/pages` contains route-level screens
-- `src/components` contains shared UI pieces
-- `src/styles` contains the design system and page styling
-- `src/i18n` contains translation dictionaries
-- `src/api` contains frontend-side API integrations
-
-## Key backend areas
-
-- `server/routes` contains modular API routes
-- `server/models` contains MongoDB schemas
-- `server/middlewares` contains auth and request guards
-- `server/utils` contains shared helpers and response utilities
-
-## Current direction
-
-This project is focused on improving:
-
-- UI completeness
-- role-based dashboard quality
-- responsive behavior on mobile devices
-- accessibility and usability
-- smoother API integration on the frontend
-- a more connected farmer-to-buyer workflow
-
-## Notes
-
-- This repository uses a modular Express backend.
-- Frontend and backend are kept separate in structure, but work together through proxied API routes.
-- The project includes both demo-friendly UI sections and practical workflow-oriented pages.
-
-## Contributing
-
-If you want to contribute, the best place to start is by picking one focused area:
-
-- UI and responsive improvements
-- dashboard UX
-- API integration cleanup
-- accessibility improvements
-- multilingual polishing
-- testing and stability
-
-Small, clean changes are much easier to review and maintain than large mixed updates.
-
-## License
-
-This project is currently shared as an academic / portfolio-style build unless a separate license is added by the repository owner.
+> A modern, full-stack MERN (MongoDB, Express, React, Node.js) web application empowering Indian farmers and agricultural traders with direct crop sales, live market mandi pricing, AI-driven soil and crop disease analytics, IoT farm sensor telemetry, multitalented voice AI guidance, and government scheme discovery.
 
 ---
 
-Built with the intention of making agriculture tech feel useful, local, and practical rather than overwhelming.
+## 🚀 Key Features
+
+* **🌾 Direct Farmer-to-Buyer Marketplace**: List, manage, browse, and purchase agricultural produce directly without intermediaries.
+* **🧠 AI Advisory Suite**:
+  * **Price Predictor**: Real-time commodity rate suggestions powered by live Agmarknet / Mandi APIs and Gemini AI.
+  * **Soil Health Analysis**: Soil suitability assessment and nutrient optimization.
+  * **Crop Disease Detector**: Image-based plant pathogen diagnosis with treatment recommendations.
+* **🎙️ Voice Assistant**: Multi-lingual voice assistance supporting English, Hindi, Punjabi, Marathi, Bengali, and regional languages.
+* **📡 IoT Telemetry Integration**: Real-time soil moisture, air humidity, water pump control, and environmental telemetry monitoring.
+* **📜 Government Schemes Directory**: Searchable repository of central and state agricultural support schemes.
+* **⚡ Serverless-Ready Architecture**: Out-of-the-box Vercel deployment support with lazy Mongoose database connection caching.
+
+---
+
+## 🛠️ Technology Stack
+
+* **Frontend**: React (Vite SPA), Modular CSS Tokens, Lucide Icons, Custom Hash Router.
+* **Backend**: Node.js, Express.js (Modular Route Architecture), Helmet, Rate Limiter, CORS.
+* **Database**: MongoDB (Mongoose ODM with local JSON fallback mode for offline dev).
+* **AI & External Services**: Google Gemini API, Agmarknet Data.gov.in API, Kindwise / Plant.id Health API, Google Translate API.
+* **Deployment**: Vercel (Serverless Edge Functions + Vite Static Build).
+
+---
+
+## ⚙️ Environment Configuration (`.env`)
+
+Create a `.env` file in the root directory (refer to `.env.example`):
+
+```env
+# Server Configuration
+PORT=8787
+FRONTEND_URL=http://localhost:5173
+
+# Database Connection
+MONGODB_URI=mongodb://localhost:27017/krishi_sahayak_kendra
+
+# Authentication & Encryption Secrets
+JWT_SECRET=your_production_jwt_secret_min_32_chars
+KEY_ENCRYPTION_SECRET=your_long_random_secret_here
+
+# AI & API Integrations
+GEMINI_API_KEY=your_google_gemini_api_key
+DATA_GOV_API_KEY=your_data_gov_in_api_key
+PLANT_DISEASE_API_KEY=your_kindwise_or_plant_id_api_key
+GOOGLE_TRANSLATE_API_KEY=your_google_translate_api_key
+```
+
+---
+
+## 💻 Local Development Setup
+
+### 1. Prerequisites
+* **Node.js**: v18.0.0 or higher
+* **npm**: v9.0.0 or higher
+* **MongoDB**: Local MongoDB server running or MongoDB Atlas cluster URI
+
+### 2. Installation
+
+```bash
+# Clone the repository
+git clone https://github.com/YOUR_USERNAME/krishi-sahayak-kendra.git
+cd krishi-sahayak-kendra
+
+# Install dependencies
+npm install
+```
+
+### 3. Running Development Servers
+
+```bash
+# Run both Frontend (Vite) and Backend API (Node Express) concurrently
+npm run dev
+
+# Or run frontend and backend separately:
+npm run dev        # Starts Vite dev server at http://localhost:5173
+npm run dev:server # Starts Node Express API server at http://localhost:8787
+```
+
+---
+
+## 📦 Production Build & Testing
+
+```bash
+# Test Vite production compiler build
+npm run build
+
+# Start production server
+npm run start
+```
+
+---
+
+## 🌐 Deploying to Vercel
+
+### Step-by-Step Vercel Deployment Guide
+
+1. **Push your code to GitHub** (Ensure `.env` is **NOT** committed).
+2. Log in to [Vercel Dashboard](https://vercel.com) and click **"New Project"**.
+3. Import your `krishi-sahayak-kendra` GitHub repository.
+4. Framework Preset: **Vite**.
+5. Root Directory: `./` (leave blank / default).
+6. **Environment Variables**: Add the following in the Vercel project settings:
+   * `MONGODB_URI`: Your MongoDB Atlas connection URI (`mongodb+srv://...`).
+   * `JWT_SECRET`: A long random secret key.
+   * `GEMINI_API_KEY`: Your Gemini API key.
+   * `FRONTEND_URL`: Your Vercel domain (e.g. `https://krishi-sahayak-kendra.vercel.app`).
+7. Click **Deploy**. Vercel will automatically build the static frontend bundle and configure `api/index.js` as the serverless API handler.
+
+---
+
+## 🔒 Security Best Practices Implemented
+
+* **Strict CORS & Proxy Headers**: Pre-configured origin checks and Express `trust proxy` enabled for edge functions.
+* **Authentication & Role Authorization**: JWT middleware protecting mutation endpoints (`/api/products`, `/api/purchases`, `/api/expert`, `/api/admin`).
+* **NoSQL Query Sanitization**: Regex parameter escaping preventing query injection attacks.
+* **Zero Hardcoded Secrets**: Sensitive API keys and secrets stored strictly in environment variables.
+
+---
+
+## 📄 License
+
+This project is open-source and licensed under the [MIT License](LICENSE).

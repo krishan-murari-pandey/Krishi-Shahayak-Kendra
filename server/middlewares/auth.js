@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
+import { JWT_SECRET } from '../config/index.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'ksk-jwt-secret-change-in-production';
 
 export function requireAuth(roles = []) {
   return (req, res, next) => {

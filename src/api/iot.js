@@ -3,6 +3,8 @@
 // Realistic mock data that can be replaced with real hardware
 // ============================================================
 
+import { getAuthHeaders } from '../store.js';
+
 const SERVER = '';
 
 // ---- Mock Data Generator ----
@@ -124,7 +126,7 @@ export function getIotRecommendation(reading, lang = 'en') {
 // ---- API Functions ----
 export async function fetchIotDevices() {
   try {
-    const res = await fetch(`${SERVER}/api/iot/devices`);
+    const res = await fetch(`${SERVER}/api/iot/devices`, { headers: getAuthHeaders() });
     if (!res.ok) throw new Error('fetch_failed');
     const json = await res.json();
     if (json.success) return json.data;

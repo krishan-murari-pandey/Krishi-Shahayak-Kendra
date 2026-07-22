@@ -33,10 +33,12 @@ router.post('/register', async (req, res) => {
       };
       db.users.push(user);
       await writeLocalDb(db);
+      const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
       return res.status(201).json({
         success: true,
         ok: true,
         user: publicUser(user),
+        token,
         storage: 'local-json',
         message: 'Registration successful (local mode)'
       });
@@ -46,10 +48,12 @@ router.post('/register', async (req, res) => {
     if (existing) return apiError(res, 'email_taken', 'Email is already registered.', 409);
     const hashed = await bcrypt.hash(String(password), 10);
     const user = await User.create({ name, email: safeEmail, password: hashed, role: role || 'buyer', mobile, whatsapp, state, district, village, language: language || 'en' });
+    const token = jwt.sign({ id: user._id.toString(), email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
     return res.status(201).json({
       success: true,
       ok: true,
       user: publicUser(user),
+      token,
       message: 'Registration successful'
     });
   } catch (err) {
@@ -69,10 +73,12 @@ router.post('/login', async (req, res) => {
       if (!user) return apiError(res, 'invalid_credentials', 'Invalid email or password.', 401);
       const match = await bcrypt.compare(String(password), user.password);
       if (!match) return apiError(res, 'invalid_credentials', 'Invalid email or password.', 401);
+      const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
       return res.status(200).json({
         success: true,
         ok: true,
         user: publicUser(user),
+        token,
         storage: 'local-json',
         message: 'Login successful (local mode)'
       });
@@ -82,10 +88,12 @@ router.post('/login', async (req, res) => {
     if (!user) return apiError(res, 'invalid_credentials', 'Invalid email or password.', 401);
     const match = await bcrypt.compare(String(password), user.password);
     if (!match) return apiError(res, 'invalid_credentials', 'Invalid email or password.', 401);
+    const token = jwt.sign({ id: user._id.toString(), email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
     return res.status(200).json({
       success: true,
       ok: true,
       user: publicUser(user),
+      token,
       message: 'Login successful'
     });
   } catch (err) {

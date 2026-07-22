@@ -42,7 +42,7 @@ export async function renderSellerProfile(params) {
   }
 
   // Find seller's products
-  const sellerProducts = allProducts.filter((p) => p.sellerId === sellerId);
+  const sellerProducts = allProducts.filter((p) => String(p.sellerId || '') === String(sellerId || ''));
   
   if (!sellerProducts.length) {
     page.innerHTML = `

@@ -11,7 +11,8 @@ import {
   buildPricePrompt, buildPriceImagePrompt, buildSoilPrompt,
   buildDiseasePrompt, buildMarketPrompt, fetchLiveMarketSnapshot,
   fetchProductPriceSuggestion, translateWithGoogle,
-  encryptText, decryptText, isValidGeminiKey, sanitizeUserId
+  encryptText, decryptText, isValidGeminiKey, sanitizeUserId,
+  extractJsonObject
 } from '../utils/helpers.js';
 import { PLANT_DISEASE_API_KEY, KEYS_FILE } from '../config/index.js';
 

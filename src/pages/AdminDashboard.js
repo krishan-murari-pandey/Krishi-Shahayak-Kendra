@@ -4,7 +4,7 @@
 // ============================================================
 import { t, getCurrentLang } from '../i18n/index.js';
 import { createAppShell } from '../components/AppShell.js';
-import { getCurrentUser } from '../store.js';
+import { getCurrentUser, getAuthHeaders } from '../store.js';
 import { navigate } from '../router.js';
 import { showToast } from '../components/Toast.js';
 
@@ -79,9 +79,8 @@ export async function renderAdminDashboard() {
   // Load stats
   async function loadStats() {
     try {
-      const token = localStorage.getItem('ksk_auth_token');
       const res = await fetch('/api/admin/stats', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: getAuthHeaders()
       });
       const json = await res.json();
       if (json.success) stats = json.data;

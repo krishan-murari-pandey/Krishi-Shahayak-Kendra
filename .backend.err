@@ -1,0 +1,2 @@
+[MongoDB] Connection failed: connect ECONNREFUSED ::1:27017, connect ECONNREFUSED 127.0.0.1:27017
+[market-snapshot] Live API failed: Request failed with status code 400

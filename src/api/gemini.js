@@ -1,8 +1,8 @@
-﻿// ============================================================
+// ============================================================
 // Gemini API Integration (Backend Proxy) - Krishi Sahayak Kendra
 // ============================================================
 
-import { getCurrentUser } from '../store.js';
+import { getCurrentUser, getAuthHeaders } from '../store.js';
 import { getMockResponse } from './mock.js';
 import { translateBatch, translateText } from './translator.js';
 
@@ -89,7 +89,7 @@ async function postBackend(path, body) {
   try {
     const res = await fetch(path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(body)
     });
 
