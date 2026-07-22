@@ -1,0 +1,16 @@
+{
+  "short_name": "Krishi Kendra",
+  "name": "Krishi Sahayak Kendra",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "48x48 72x72 96x96 128x128 256x256 512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#f5f8ef",
+  "theme_color": "#3a7d28",
+  "display": "standalone",
+  "orientation": "portrait"
+}

@@ -1,0 +1,29 @@
+{
+  "name": "krishi-sahayak-kendra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:server": "node server/index.js",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "axios": "^1.6.5",
+    "bcryptjs": "^3.0.3",
+    "compression": "^1.8.1",
+    "concurrently": "^10.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^8.5.2",
+    "helmet": "^8.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.6.0",
+    "morgan": "^1.10.1"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}
