@@ -14,8 +14,8 @@ export const JWT_SECRET = process.env.JWT_SECRET || 'ksk-jwt-secret-change-in-pr
 export const KEY_ENCRYPTION_SECRET = process.env.KEY_ENCRYPTION_SECRET || 'change-me-in-env';
 
 export const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
-export const TEXT_MODEL = 'gemini-1.5-flash';
-export const VISION_MODEL = 'gemini-1.5-flash';
+export const TEXT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+export const VISION_MODEL = process.env.GEMINI_VISION_MODEL || 'gemini-2.5-flash';
 
 export const KINDWISE_CROP_HEALTH_ENDPOINT = 'https://crop.kindwise.com/api/v1/identification';
 export const PLANT_ID_HEALTH_ENDPOINT = 'https://api.plant.id/v2/health_assessment';

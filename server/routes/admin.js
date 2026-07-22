@@ -27,13 +27,18 @@ router.get('/stats', requireAuth(['admin']), async (req, res) => {
     }
 
     const db = await readLocalDb();
+    const users = db.users || [];
+    const products = db.products || [];
+    const purchases = db.purchases || [];
+    const expertRequests = db.expertRequests || [];
+
     return apiSuccess(res, {
-      totalFarmers: db.users.filter(u => u.role === 'seller').length,
-      totalBuyers: db.users.filter(u => u.role === 'buyer').length,
-      totalProducts: db.products.length,
-      totalOrders: db.purchases.length,
-      totalRevenue: db.purchases.reduce((s, p) => s + (Number(p.totalPrice) || 0), 0),
-      pendingExpertRequests: (db.expertRequests || []).filter(r => r.status === 'pending').length
+      totalFarmers: users.filter(u => u?.role === 'seller').length,
+      totalBuyers: users.filter(u => u?.role === 'buyer').length,
+      totalProducts: products.length,
+      totalOrders: purchases.length,
+      totalRevenue: purchases.reduce((s, p) => s + (Number(p?.totalPrice) || 0), 0),
+      pendingExpertRequests: expertRequests.filter(r => r?.status === 'pending').length
     }, 'Admin stats fetched (local mode)');
   } catch (err) {
     return apiError(res, 'admin_stats_failed', 'Failed to fetch admin stats.', 500, err?.message);

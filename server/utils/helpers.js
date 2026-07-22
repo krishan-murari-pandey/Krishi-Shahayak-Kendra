@@ -738,18 +738,36 @@ export async function callGemini({ apiKey, prompt, imageBase64 = null, mimeType 
     contents: [{ parts }],
     generationConfig: { temperature: 0.4, maxOutputTokens: 1024 }
   };
-  const model = imageBase64 ? VISION_MODEL : TEXT_MODEL;
-  const res = await fetch(`${GEMINI_BASE}/${model}:generateContent?key=${apiKey}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  if (!res.ok) {
-    const message = await res.text();
-    throw new Error(`gemini_error_${res.status}:${message}`);
+
+  const defaultModel = imageBase64 ? VISION_MODEL : TEXT_MODEL;
+  const modelsToTry = Array.from(new Set([defaultModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']));
+
+  let lastError = null;
+  for (const model of modelsToTry) {
+    try {
+      const res = await fetch(`${GEMINI_BASE}/${model}:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      }
+
+      const message = await res.text();
+      lastError = new Error(`gemini_error_${res.status}:${message}`);
+      // If error is 404 (model not found), try next candidate model
+      if (res.status !== 404) {
+        break;
+      }
+    } catch (err) {
+      lastError = err;
+    }
   }
-  const data = await res.json();
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+  throw lastError || new Error('gemini_request_failed');
 }
 
 export async function callKindwiseDiseaseApi({ apiKey, imageBase64, lang }) {
@@ -923,52 +941,5 @@ Rules:
 - Use exactly 3 items.
 - Prices must be numeric INR per quintal.
 - No markdown, no explanation, no extra text.`;
-}
-
-// ============================================================
-// Security, Key Encryption & Sanitization Helpers
-// ============================================================
-
-export function sanitizeUserId(val) {
-  if (!val) return '';
-  return String(val).trim().replace(/[^a-zA-Z0-9_\-@.]/g, '');
-}
-
-export function isValidGeminiKey(key) {
-  if (!key || typeof key !== 'string') return false;
-  const trimmed = key.trim();
-  return trimmed.length >= 20 && /^AIza[a-zA-Z0-9_\-]{20,}$/.test(trimmed);
-}
-
-export function encryptText(text) {
-  if (!text) return '';
-  const secret = KEY_ENCRYPTION_SECRET || 'ksk-fallback-secret-key-32-chars!!';
-  const key = crypto.createHash('sha256').update(secret).digest();
-  const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-  let encrypted = cipher.update(text, 'utf8', 'hex');
-  encrypted += cipher.final('hex');
-  const authTag = cipher.getAuthTag().toString('hex');
-  return `${iv.toString('hex')}:${authTag}:${encrypted}`;
-}
-
-export function decryptText(ciphertext) {
-  if (!ciphertext || typeof ciphertext !== 'string') return '';
-  const parts = ciphertext.split(':');
-  if (parts.length !== 3) return '';
-  const [ivHex, authTagHex, encryptedHex] = parts;
-  try {
-    const secret = KEY_ENCRYPTION_SECRET || 'ksk-fallback-secret-key-32-chars!!';
-    const key = crypto.createHash('sha256').update(secret).digest();
-    const iv = Buffer.from(ivHex, 'hex');
-    const authTag = Buffer.from(authTagHex, 'hex');
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-    decipher.setAuthTag(authTag);
-    let decrypted = decipher.update(encryptedHex, 'hex', 'utf8');
-    decrypted += decipher.final('utf8');
-    return decrypted;
-  } catch {
-    return '';
-  }
 }
 

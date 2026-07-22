@@ -29,9 +29,10 @@ router.post('/', requireAuth(['buyer', 'admin']), async (req, res) => {
         status: body.status || 'confirmed',
         createdAt: new Date().toISOString()
       };
+      db.purchases = db.purchases || [];
       db.purchases.push(purchase);
-      db.products = db.products.map((product) =>
-        String(product.id) === String(productId) ? { ...product, isSoldOut: true } : product
+      db.products = (db.products || []).map((product) =>
+        String(product?.id || product?._id) === String(productId) ? { ...product, isSoldOut: true } : product
       );
       await writeLocalDb(db);
       return apiSuccess(res, purchase, 'Purchase recorded (local mode)', 201);
