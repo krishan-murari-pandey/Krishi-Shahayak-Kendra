@@ -18,6 +18,11 @@ function escapeHtml(str) {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+function formatLocation(loc) {
+  if (!loc) return '';
+  return String(loc).replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 export async function renderSellerDashboard() {
   const user = getCurrentUser();
   if (!user || user.role !== 'seller') {
@@ -40,7 +45,8 @@ export async function renderSellerDashboard() {
   const totalValue = products.reduce((s, p) => s + Number(p.price || 0), 0);
   const totalRevenue = orders.reduce((s, o) => s + Number(o.totalPrice || 0), 0);
   const safeFarmerName = escapeHtml(user.name?.split(' ')[0] || t('farmer'));
-  const safeLocation = escapeHtml([user.village, user.district, user.state].filter(Boolean).join(', ') || t('india'));
+  const rawLoc = [user.village, user.district, user.state].filter(Boolean).join(', ');
+  const safeLocation = escapeHtml(formatLocation(rawLoc) || t('india'));
 
   page.innerHTML = `
     <div class="container" style="padding-top: 5.5rem;">

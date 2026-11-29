@@ -76,34 +76,58 @@ export async function fetchWeatherByLocation(lat, lon, lang = 'en') {
 }
 
 export async function fetchWeatherByCity(city = 'New Delhi', lang = 'en') {
-  // First geocode
-  try {
-    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
-    const geoRes = await fetch(geoUrl);
-    const geoData = await geoRes.json();
-    const loc = geoData?.results?.[0];
-    if (loc?.latitude) {
-      return await fetchWeatherByLocation(loc.latitude, loc.longitude, lang);
-    }
-  } catch {
-    // ignore
+  const parts = String(city || '').split(',').map(s => s.trim()).filter(Boolean);
+  const candidates = [];
+  if (parts.length > 0) candidates.push(parts.join(', '));
+  for (let i = 1; i < parts.length; i++) {
+    candidates.push(parts.slice(i).join(', '));
   }
+  if (parts.length > 1) candidates.push(parts[1]);
+  if (parts.length > 0 && !candidates.includes(parts[0])) candidates.push(parts[0]);
+  const uniqueCandidates = Array.from(new Set(candidates)).filter(Boolean);
+
+  for (const cand of uniqueCandidates) {
+    try {
+      const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cand)}&count=1&language=en&format=json`;
+      const geoRes = await fetch(geoUrl);
+      if (geoRes.ok) {
+        const geoData = await geoRes.json();
+        const loc = geoData?.results?.[0];
+        if (loc?.latitude && loc?.longitude) {
+          const weather = await fetchWeatherByLocation(loc.latitude, loc.longitude, lang);
+          if (weather) {
+            weather.resolvedLocation = `${loc.name}${loc.admin1 ? `, ${loc.admin1}` : ''}`;
+            return weather;
+          }
+        }
+      }
+    } catch {
+      // try next progressive candidate
+    }
+  }
+
+  // Final fallback to Delhi
   return await fetchWeatherByLocation(28.6139, 77.2090, lang);
 }
 
-export async function getUserLocationWeather(lang = 'en') {
+export async function getUserLocationWeather(lang = 'en', fallbackCity = 'New Delhi') {
   return new Promise((resolve) => {
     if (!navigator.geolocation) {
-      fetchWeatherByLocation(28.6139, 77.2090, lang).then(resolve);
+      fetchWeatherByCity(fallbackCity, lang).then(resolve);
       return;
     }
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const data = await fetchWeatherByLocation(pos.coords.latitude, pos.coords.longitude, lang);
+        if (data) {
+          data.isGps = true;
+          data.lat = pos.coords.latitude;
+          data.lon = pos.coords.longitude;
+        }
         resolve(data);
       },
       async () => {
-        const data = await fetchWeatherByLocation(28.6139, 77.2090, lang);
+        const data = await fetchWeatherByCity(fallbackCity, lang);
         resolve(data);
       },
       { timeout: 8000 }

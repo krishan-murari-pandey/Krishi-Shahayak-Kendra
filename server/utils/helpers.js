@@ -758,7 +758,7 @@ export async function callGemini({ apiKey, prompt, imageBase64 = null, mimeType 
   parts.push({ text: prompt });
   const body = {
     contents: [{ parts }],
-    generationConfig: { temperature: 0.4, maxOutputTokens: 1024 }
+    generationConfig: { temperature: 0.4, maxOutputTokens: 4096 }
   };
 
   const defaultModel = imageBase64 ? VISION_MODEL : TEXT_MODEL;

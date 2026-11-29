@@ -124,7 +124,7 @@ export function renderPricePredictorPage() {
         <div class="upload-zone" id="price-upload-zone">
           ${imageBase64
             ? `<img src="${imageBase64}" class="upload-preview" style="margin:0 auto;display:block" />`
-            : `<div class="upload-icon">IMG</div><p>${t('dragDrop')}</p><p style="font-size:0.8rem;color:var(--text-muted)">${t('uploadClearCropPhoto')}</p>`
+            : `<div class="upload-icon" style="font-size:2rem">📷</div><p>${t('dragDrop')}</p><p style="font-size:0.8rem;color:var(--text-muted)">${t('uploadClearCropPhoto')}</p>`
           }
           <input type="file" id="price-img-input" accept="image/*" style="display:none" />
         </div>

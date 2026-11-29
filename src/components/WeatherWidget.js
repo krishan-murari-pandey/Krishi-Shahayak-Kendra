@@ -6,6 +6,11 @@ import { getUserLocationWeather, fetchWeatherByCity, fetchWeatherByLocation } fr
 import { getLanguage, getCurrentUser } from '../store.js';
 import { t } from '../i18n/index.js';
 
+function formatLocation(loc) {
+  if (!loc) return 'New Delhi';
+  return String(loc).replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 export function createWeatherWidget({ title = null } = {}) {
   const container = document.createElement('div');
   container.className = 'weather-widget-card card animate-up';
@@ -13,7 +18,8 @@ export function createWeatherWidget({ title = null } = {}) {
 
   const lang = getLanguage() || 'en';
   const user = getCurrentUser();
-  const userLocation = [user?.village, user?.district, user?.state].filter(Boolean).join(', ') || 'New Delhi';
+  const rawUserLocation = [user?.village, user?.district, user?.state].filter(Boolean).join(', ') || 'New Delhi';
+  const userLocation = formatLocation(rawUserLocation);
 
   container.innerHTML = `
     <div class="weather-widget-header">
@@ -29,6 +35,9 @@ export function createWeatherWidget({ title = null } = {}) {
           <input type="text" id="weather-city-input" class="form-input form-input-sm" placeholder="${lang === 'hi' ? 'शहर/ज़िला खोजें...' : 'Search city/district...'}" />
           <button class="btn btn-sm btn-primary" id="weather-search-btn">🔍</button>
         </div>
+        <button class="btn btn-sm btn-outline" id="weather-gps-btn" title="${lang === 'hi' ? 'मेरा स्थान (GPS)' : 'Use My Location'}">
+          📍 ${lang === 'hi' ? 'मेरा स्थान' : 'Use My Location'}
+        </button>
         <button class="btn btn-sm btn-ghost" id="weather-refresh-btn" title="Refresh Location Weather">🔄</button>
       </div>
     </div>
@@ -72,6 +81,12 @@ export function createWeatherWidget({ title = null } = {}) {
   }
 
   function renderWeatherData(body, data) {
+    if (data?.isGps) {
+      container.querySelector('#weather-location-display').textContent = `📍 ${lang === 'hi' ? 'वर्तमान स्थान (लाइव GPS)' : 'Current Location (Live GPS)'}`;
+    } else if (data?.resolvedLocation) {
+      container.querySelector('#weather-location-display').textContent = `📍 ${formatLocation(data.resolvedLocation)}`;
+    }
+
     const current = data.current;
     const days = data.days || [];
     const todayAdvice = days[0]?.advice || [];
@@ -130,7 +145,7 @@ export function createWeatherWidget({ title = null } = {}) {
     const city = input.value.trim();
     if (city) {
       currentCity = city;
-      container.querySelector('#weather-location-display').textContent = `📍 ${city}`;
+      container.querySelector('#weather-location-display').textContent = `📍 ${formatLocation(city)}`;
       loadWeather(fetchWeatherByCity(city, lang));
     }
   });
@@ -141,12 +156,16 @@ export function createWeatherWidget({ title = null } = {}) {
     }
   });
 
-  container.querySelector('#weather-refresh-btn').addEventListener('click', () => {
-    loadWeather(getUserLocationWeather(lang));
+  container.querySelector('#weather-gps-btn')?.addEventListener('click', () => {
+    loadWeather(getUserLocationWeather(lang, userLocation));
   });
 
-  // Initial Load
-  loadWeather(getUserLocationWeather(lang));
+  container.querySelector('#weather-refresh-btn').addEventListener('click', () => {
+    loadWeather(getUserLocationWeather(lang, userLocation));
+  });
+
+  // Initial Load with hybrid GPS + manual profile fallback
+  loadWeather(getUserLocationWeather(lang, userLocation));
 
   return container;
 }

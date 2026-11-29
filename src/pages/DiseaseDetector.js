@@ -58,7 +58,7 @@ export function renderDiseaseDetectorPage() {
                        ? `<div style="background:#dcfce7;color:#166534;border:1px solid #86efac;padding:0.4rem 0.75rem;border-radius:6px;font-size:0.8rem;margin-top:0.75rem;font-weight:600;text-align:center">🌿 Leaf / Crop Structure Verified</div>`
                        : ''
                    }`
-                : `<div class="upload-icon">IMG</div>
+                : `<div class="upload-icon" style="font-size:2rem">📷</div>
                    <p>${t('dragDrop')}</p>
                    <p style="font-size:0.8rem;color:var(--text-muted)">${t('uploadAffectedCropPhoto')}</p>`
               }

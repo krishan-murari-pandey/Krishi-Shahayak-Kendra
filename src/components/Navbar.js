@@ -299,14 +299,15 @@ function renderMobileGuestActions() {
 }
 
 function getThemeIcon() {
-  return (localStorage.getItem('ksk_theme') || 'day') === 'night' ? 'Sun' : 'Moon';
+  return (localStorage.getItem('ksk_theme') || 'day') === 'night' ? '☀️' : '🌙';
 }
 
 function syncThemeIcons(nav, isNight) {
   nav.querySelectorAll('[data-theme-toggle]').forEach((toggle) => {
+    const iconStr = isNight ? '☀️' : '🌙';
     const label = toggle.classList.contains('btn-theme-toggle-block')
-      ? `${isNight ? 'Sun' : 'Moon'} ${t('toggleTheme')}`
-      : (isNight ? 'Sun' : 'Moon');
+      ? `${iconStr} ${t('toggleTheme')}`
+      : iconStr;
     toggle.textContent = label;
   });
 }

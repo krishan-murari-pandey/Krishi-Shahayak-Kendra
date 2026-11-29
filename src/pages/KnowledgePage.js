@@ -5,6 +5,7 @@
 import { navigate } from '../router.js';
 import { t, getCurrentLang } from '../i18n/index.js';
 import { renderNavbar } from '../components/Navbar.js';
+import { getApiBaseUrl } from '../store.js';
 
 const KNOWLEDGE_TOPICS = [
   {
@@ -184,6 +185,28 @@ export function renderKnowledgePage() {
           </div>
         </div>
 
+        <!-- Interactive Ask Krishi AI Assistant Bar -->
+        <div class="card" style="margin-bottom:1.5rem;background:linear-gradient(135deg, rgba(34,197,94,0.08) 0%, rgba(59,130,246,0.08) 100%);border:1px solid rgba(34,197,94,0.25);border-radius:12px;padding:1.25rem">
+          <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.75rem">
+            <span style="font-size:1.6rem">🤖</span>
+            <div>
+              <h3 style="margin:0;font-size:1.05rem;color:var(--text-primary)">
+                ${isHi ? 'कृषि AI से सीधे पूछें' : 'Ask Krishi AI Assistant'}
+              </h3>
+              <p style="margin:0;font-size:0.82rem;color:var(--text-secondary)">
+                ${isHi ? 'फसल, खाद, रोग नियंत्रण या सिंचाई पर कोई भी सवाल पूछें' : 'Ask any question about crops, fertilizers, pest control, or irrigation'}
+              </p>
+            </div>
+          </div>
+          <form id="ask-ai-form" style="display:flex;gap:0.5rem;flex-wrap:wrap">
+            <input type="text" id="ask-ai-input" class="input" style="flex:1;min-width:260px" placeholder="${isHi ? 'उदा: गेहूं में पहली सिंचाई कब करें? या कपास में कीट नियंत्रण...' : 'e.g., When to do first irrigation in wheat? Or pest control in cotton...'}" />
+            <button type="submit" class="btn btn-primary" id="ask-ai-btn" style="white-space:nowrap">
+              ✨ ${isHi ? 'पूछें' : 'Ask AI'}
+            </button>
+          </form>
+          <div id="ask-ai-answer" style="display:none;margin-top:1rem;padding:1rem;background:var(--surface);border-radius:8px;border-left:4px solid var(--green-600);font-size:0.9rem;line-height:1.6;color:var(--text-primary)"></div>
+        </div>
+
         <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;margin-bottom:1.5rem">
           <input
             type="text"
@@ -261,6 +284,51 @@ export function renderKnowledgePage() {
       if (updatedInput) {
         updatedInput.focus();
         updatedInput.setSelectionRange(searchQuery.length, searchQuery.length);
+      }
+    });
+
+    const askForm = page.querySelector('#ask-ai-form');
+    const askInput = page.querySelector('#ask-ai-input');
+    const askBtn = page.querySelector('#ask-ai-btn');
+    const askAnswer = page.querySelector('#ask-ai-answer');
+
+    askForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = askInput?.value?.trim();
+      if (!q) return;
+
+      askBtn.disabled = true;
+      askBtn.textContent = isHi ? 'सोच रहा है...' : 'Thinking...';
+      askAnswer.style.display = 'block';
+      askAnswer.innerHTML = `<div style="display:flex;align-items:center;gap:0.5rem"><span class="spinner spinner-sm"></span> <span>${isHi ? 'AI विशेषज्ञ से सलाह ली जा रही है...' : 'Consulting Krishi AI agronomist...'}</span></div>`;
+
+      try {
+        const res = await fetch(`${getApiBaseUrl()}/api/voice/query`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q, lang })
+        });
+        const json = await res.json();
+        if (json.ok && json.data) {
+          const ans = json.data;
+          askAnswer.innerHTML = `
+            <div style="margin-bottom:0.5rem;font-weight:600;color:var(--green-700)">🌾 Krishi AI Advisory:</div>
+            <div style="margin-bottom:0.75rem">${ans.answer || ''}</div>
+            ${ans.keyPoints?.length ? `
+              <div style="font-size:0.82rem;font-weight:600;margin-bottom:0.25rem;color:var(--text-muted)">${isHi ? 'मुख्य बातें:' : 'Key Points:'}</div>
+              <ul style="margin:0 0 0.5rem 1.25rem;padding:0">
+                ${ans.keyPoints.map(kp => `<li>${kp}</li>`).join('')}
+              </ul>
+            ` : ''}
+          `;
+        } else {
+          askAnswer.innerHTML = `<span style="color:var(--red-500)">⚠️ ${json.message || 'Could not answer query.'}</span>`;
+        }
+      } catch (err) {
+        askAnswer.innerHTML = `<span style="color:var(--red-500)">⚠️ ${isHi ? 'कनेक्शन में समस्या आई।' : 'Connection error.'}</span>`;
+      } finally {
+        askBtn.disabled = false;
+        askBtn.textContent = `✨ ${isHi ? 'पूछें' : 'Ask AI'}`;
       }
     });
 
