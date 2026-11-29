@@ -1,4 +1,6 @@
+import 'dotenv/config';
 import dotenv from 'dotenv';
+import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -115,6 +117,17 @@ app.use('/api/predict', aiLimiter);
 app.use('/api/voice', aiLimiter);
 app.use('/api/market-snapshot', aiLimiter);
 app.use('/api', miscRouter);
+
+// Serve static frontend bundle
+const distDir = path.join(process.cwd(), 'dist');
+app.use(express.static(distDir));
+
+app.get('*', (req, res, next) => {
+  if (req.url.startsWith('/api')) return next();
+  res.sendFile(path.join(distDir, 'index.html'), (err) => {
+    if (err) next();
+  });
+});
 
 // ============================================================
 // 404 handler

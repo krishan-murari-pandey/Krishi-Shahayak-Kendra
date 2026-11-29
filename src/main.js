@@ -32,6 +32,8 @@ import { renderVoiceAssistant } from './pages/VoiceAssistant.js';
 import { renderIotDashboard } from './pages/IotDashboard.js';
 import { renderGovSchemes } from './pages/GovSchemes.js';
 import { renderAdminDashboard } from './pages/AdminDashboard.js';
+import { renderWeatherPage } from './pages/WeatherPage.js';
+import { renderKnowledgePage } from './pages/KnowledgePage.js';
 
 // Initialize
 initializeTranslationCache();
@@ -104,6 +106,8 @@ registerRoute('/iot', requireAuth(renderIotDashboard));
 registerRoute('/iot-dashboard', requireAuth(renderIotDashboard));
 registerRoute('/schemes', renderGovSchemes); // Public - accessible without login
 registerRoute('/gov-schemes', renderGovSchemes);
+registerRoute('/knowledge', renderKnowledgePage); // Public - accessible without login
+registerRoute('/weather', renderWeatherPage);
 registerRoute('/admin', requireAuth(renderAdminDashboard, 'admin'));
 
 registerRoute('/404', () => {
@@ -170,11 +174,24 @@ window.addEventListener('themeChange', (e) => {
   updateNightSky(e.detail.theme === 'night');
 });
 
-// Register Service Worker for Offline / PWA Support
+// Service Worker registration & localhost cache flush
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      console.warn('[PWA] Service worker registration failed:', err);
+  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      for (const registration of registrations) {
+        registration.unregister();
+      }
     });
-  });
+    if ('caches' in window) {
+      caches.keys().then((names) => {
+        for (const name of names) caches.delete(name);
+      });
+    }
+  } else {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch((err) => {
+        console.warn('[PWA] Service worker registration failed:', err);
+      });
+    });
+  }
 }

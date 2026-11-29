@@ -1,8 +1,13 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '..', '..');
+
+dotenv.config({ path: path.join(rootDir, '.env') });
+dotenv.config({ path: path.join(rootDir, '.env.local'), override: true });
 
 // Move up to project root, then into server/data
 export const DATA_DIR = path.join(__dirname, '..', 'data');
@@ -10,8 +15,19 @@ export const KEYS_FILE = path.join(DATA_DIR, 'gemini-keys.json');
 export const LOCAL_DB_FILE = path.join(DATA_DIR, 'local-db.json');
 
 export const PORT = Number(process.env.PORT) || 8787;
-export const JWT_SECRET = process.env.JWT_SECRET || 'ksk-jwt-secret-change-in-production';
-export const KEY_ENCRYPTION_SECRET = process.env.KEY_ENCRYPTION_SECRET || 'change-me-in-env';
+
+const isProd = process.env.NODE_ENV === 'production';
+if (isProd) {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.includes('change-in-prod')) {
+    throw new Error('SECURITY FATAL: Valid JWT_SECRET environment variable must be configured in production.');
+  }
+  if (!process.env.KEY_ENCRYPTION_SECRET || process.env.KEY_ENCRYPTION_SECRET.includes('change-me')) {
+    throw new Error('SECURITY FATAL: Valid KEY_ENCRYPTION_SECRET environment variable must be configured in production.');
+  }
+}
+
+export const JWT_SECRET = process.env.JWT_SECRET || 'ksk-jwt-secret-local-dev-only';
+export const KEY_ENCRYPTION_SECRET = process.env.KEY_ENCRYPTION_SECRET || 'ksk-encryption-secret-local-dev-only';
 
 export const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 export const TEXT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';

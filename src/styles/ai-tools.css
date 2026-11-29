@@ -858,3 +858,82 @@
 .order-stat { background: var(--surface); border-radius: var(--radius-md); padding: 0.5rem 0.65rem; }
 .order-stat span { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 0.15rem; }
 .order-stat strong { font-size: 0.9rem; font-weight: 700; color: var(--text-primary); }
+
+/* ============================================================
+   🌙 Night Mode AI Tools Overrides
+   ============================================================ */
+
+body.night-mode .ai-input-card,
+body.night-mode .ai-result-card,
+body.night-mode .add-product-form,
+body.night-mode .order-card {
+  background: rgba(8, 15, 32, 0.78) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .price-box {
+  background: rgba(8, 15, 32, 0.6) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .price-box .price-value {
+  color: var(--amber-400) !important;
+}
+
+body.night-mode .crop-rec-card {
+  background: rgba(8, 15, 32, 0.6) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .crop-rec-score {
+  color: #6db0ff !important;
+}
+
+body.night-mode .nutrient-chip {
+  background: rgba(8, 15, 32, 0.6) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .camera-modal {
+  background: rgba(6, 12, 27, 0.96) !important;
+  border-color: rgba(74, 144, 226, 0.3) !important;
+  color: var(--text-primary) !important;
+}
+
+body.night-mode .language-page-option {
+  background: rgba(8, 15, 32, 0.6) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .language-page-option:hover {
+  background: rgba(74, 144, 226, 0.12) !important;
+  border-color: var(--green-600) !important;
+}
+
+body.night-mode .language-page-option.selected {
+  background: rgba(74, 144, 226, 0.22) !important;
+  border-color: var(--green-600) !important;
+}
+
+body.night-mode .treatment-steps li {
+  background: rgba(239, 68, 68, 0.08) !important;
+  border-color: rgba(239, 68, 68, 0.2) !important;
+  color: var(--text-secondary) !important;
+}
+
+body.night-mode .prevention-list li,
+body.night-mode .tips-list li {
+  background: rgba(74, 144, 226, 0.08) !important;
+  border-left-color: var(--green-600) !important;
+  color: var(--text-secondary) !important;
+}
+
+body.night-mode .health-excellent { color: #6db0ff !important; background: rgba(74, 144, 226, 0.2) !important; border-color: rgba(74, 144, 226, 0.35) !important; }
+body.night-mode .health-good { color: #93c5fd !important; background: rgba(59, 130, 246, 0.2) !important; border-color: rgba(59, 130, 246, 0.35) !important; }
+body.night-mode .health-average { color: #ffcb77 !important; background: rgba(224, 157, 59, 0.2) !important; border-color: rgba(224, 157, 59, 0.35) !important; }
+body.night-mode .health-poor { color: #f87171 !important; background: rgba(239, 68, 68, 0.2) !important; border-color: rgba(239, 68, 68, 0.35) !important; }
+
+body.night-mode .order-stat {
+  background: rgba(5, 10, 22, 0.8) !important;
+}
+

@@ -688,3 +688,64 @@
     justify-content: flex-start;
   }
 }
+
+/* ============================================================
+   🌙 Night Mode Dashboard Overrides
+   ============================================================ */
+
+body.night-mode .dashboard-page {
+  background: transparent !important;
+}
+
+body.night-mode .buyer-tabs-container {
+  background: rgba(8, 15, 32, 0.8) !important;
+  border-bottom-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .buyer-filters {
+  background: rgba(8, 15, 32, 0.85) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.night-mode .buyer-filters .form-input,
+body.night-mode .buyer-filters .category-filter {
+  border-color: rgba(74, 144, 226, 0.25) !important;
+  background: rgba(5, 10, 22, 0.8) !important;
+  color: var(--text-primary) !important;
+}
+
+body.night-mode .filters-title {
+  color: var(--accent) !important;
+}
+
+body.night-mode .product-card {
+  background: rgba(8, 15, 32, 0.78) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .product-price {
+  color: var(--amber-400) !important;
+}
+
+body.night-mode .product-image {
+  background: linear-gradient(135deg, #0b1730, #040916) !important;
+  color: #74b0f2 !important;
+}
+
+body.night-mode .contact-icon-btn {
+  background: rgba(8, 15, 32, 0.6) !important;
+  border-color: rgba(74, 144, 226, 0.25) !important;
+  color: var(--text-secondary) !important;
+}
+
+body.night-mode .transport-option {
+  background: rgba(8, 15, 32, 0.6) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .transport-option:hover {
+  background: rgba(74, 144, 226, 0.12) !important;
+  border-color: var(--accent) !important;
+}
+

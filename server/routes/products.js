@@ -16,6 +16,8 @@ function escapeRegex(text) {
 // GET /api/products - fetch product listings (supports search, filter, pagination, sort)
 router.get('/', async (req, res) => {
   const { sellerId, category, location, isSoldOut, q, page = 1, limit = 50, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
+  const safePage = Math.max(1, Math.floor(Number(page)) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit)) || 50));
 
   try {
     if (!mongoAvailable()) {
@@ -43,14 +45,14 @@ router.get('/', async (req, res) => {
       });
 
       const total = products.length;
-      const startIdx = (Number(page) - 1) * Number(limit);
-      const paginatedProducts = products.slice(startIdx, startIdx + Number(limit));
+      const startIdx = (safePage - 1) * safeLimit;
+      const paginatedProducts = products.slice(startIdx, startIdx + safeLimit);
 
       return apiSuccess(res, paginatedProducts, 'Products fetched (local mode)', 200, {
         total,
-        page: Number(page),
-        limit: Number(limit),
-        totalPages: Math.ceil(total / Number(limit))
+        page: safePage,
+        limit: safeLimit,
+        totalPages: Math.ceil(total / safeLimit)
       });
     }
 
@@ -70,11 +72,11 @@ router.get('/', async (req, res) => {
     const sort = {};
     sort[String(sortBy)] = sortOrder === 'asc' ? 1 : -1;
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const skip = (safePage - 1) * safeLimit;
     const mongoProducts = await Product.find(filter)
       .sort(sort)
       .skip(skip)
-      .limit(Number(limit))
+      .limit(safeLimit)
       .lean();
 
     const total = await Product.countDocuments(filter);
@@ -91,9 +93,9 @@ router.get('/', async (req, res) => {
 
     return apiSuccess(res, finalProducts, 'Products fetched successfully', 200, {
       total: Math.max(total, finalProducts.length),
-      page: Number(page),
-      limit: Number(limit),
-      totalPages: Math.ceil(Math.max(total, finalProducts.length) / Number(limit))
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.ceil(Math.max(total, finalProducts.length) / safeLimit)
     });
   } catch (err) {
     return apiError(res, 'products_fetch_failed', err.message, 500);
@@ -152,10 +154,33 @@ router.post('/', requireAuth(['seller', 'admin']), async (req, res) => {
 // DELETE /api/products/:id - delete product listing (requires auth & ownership/admin check)
 router.delete('/:id', requireAuth(['seller', 'admin']), async (req, res) => {
   const { id } = req.params;
+  const userId = String(req.user?.id || req.user?._id || '');
+  const isAdmin = req.user?.role === 'admin';
+
   try {
-    // Always remove from Local DB fallback
+    // Check product ownership in MongoDB if available
+    if (mongoAvailable()) {
+      let product = null;
+      if (id.match(/^[0-9a-fA-F]{24}$/)) {
+        product = await Product.findById(id).lean();
+      } else {
+        product = await Product.findOne({ id }).lean();
+      }
+
+      if (product && !isAdmin && String(product.sellerId) !== userId) {
+        return apiError(res, 'forbidden', 'You do not have permission to delete this product listing.', 403);
+      }
+    }
+
+    // Check ownership in local DB fallback
+    const db = await readLocalDb();
+    const localProduct = (db.products || []).find(p => String(p.id) === String(id) || String(p._id || '') === String(id));
+    if (localProduct && !isAdmin && String(localProduct.sellerId) !== userId) {
+      return apiError(res, 'forbidden', 'You do not have permission to delete this product listing.', 403);
+    }
+
+    // Remove from Local DB fallback
     try {
-      const db = await readLocalDb();
       db.products = (db.products || []).filter((p) => String(p.id) !== String(id) && String(p._id || '') !== String(id));
       await writeLocalDb(db);
     } catch {

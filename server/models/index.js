@@ -76,6 +76,7 @@ const iotDeviceSchema = new mongoose.Schema({
   name: String,
   location: String,
   type: { type: String, default: 'soil_weather' },
+  deviceToken: { type: String, index: true },
   online: { type: Boolean, default: false },
   lastSeen: Date,
   installedAt: { type: Date, default: Date.now }
@@ -96,6 +97,9 @@ const iotReadingSchema = new mongoose.Schema({
   online: Boolean,
   timestamp: { type: Date, default: Date.now, index: -1 }
 });
+
+// TTL index to automatically prune raw telemetry older than 90 days
+iotReadingSchema.index({ timestamp: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 });
 
 const expertRequestSchema = new mongoose.Schema({
   farmerId: { type: String, required: true, index: true },

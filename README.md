@@ -45,3 +45,34 @@ Copy `.env.example` to `.env` and add the values needed for your environment. Ke
 npm run build
 npm run preview
 ```
+
+## Contributors
+
+- [Vaibhav Pandit](https://github.com/its-vaibhavpandit)
+- [Pritam Ojha](https://github.com/pritamojha461)
+- [Abhishek](https://github.com/Abhi5521)
+- [Satyam](https://github.com/satyamssm)
+
+## Contribution and work graph
+
+```mermaid
+flowchart TD
+    C[Contributors] --> V[Vaibhav]
+    C --> P[Pritam]
+    C --> A[Abhishek]
+    C --> S[Satyam]
+
+    V --> W1
+    P --> W2
+    A --> W3
+    S --> W4
+
+    subgraph Work[Project work - 4 parts]
+        W1[1. Frontend and user interface - Vaibhav]
+        W2[2. Backend and API services - Pritam]
+        W3[3. Agriculture features and data - Abhishek]
+        W4[4. Testing, deployment and documentation - Satyam]
+    end
+```
+
+Each contributor owns one of the four work areas.

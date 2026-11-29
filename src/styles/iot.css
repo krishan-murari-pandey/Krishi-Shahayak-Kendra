@@ -308,3 +308,40 @@
 @media (max-width: 400px) {
   .iot-gauges-grid { grid-template-columns: 1fr; }
 }
+
+/* ============================================================
+   🌙 Night Mode IoT Dashboard Overrides
+   ============================================================ */
+
+body.night-mode .iot-alert-critical {
+  background: rgba(239, 68, 68, 0.16) !important;
+  border-color: rgba(239, 68, 68, 0.38) !important;
+  color: #f87171 !important;
+}
+
+body.night-mode .iot-alert-warning {
+  background: rgba(224, 157, 59, 0.16) !important;
+  border-color: rgba(224, 157, 59, 0.38) !important;
+  color: #ffcb77 !important;
+}
+
+body.night-mode .iot-alert-info {
+  background: rgba(59, 130, 246, 0.16) !important;
+  border-color: rgba(59, 130, 246, 0.38) !important;
+  color: #93c5fd !important;
+}
+
+body.night-mode .gauge-ok .gauge-status { color: #6db0ff !important; }
+body.night-mode .gauge-low .gauge-status { color: #93c5fd !important; }
+body.night-mode .gauge-high .gauge-status { color: #f87171 !important; }
+
+body.night-mode .chip-online {
+  background: rgba(74, 144, 226, 0.18) !important;
+  color: #6db0ff !important;
+}
+
+body.night-mode .chip-offline {
+  background: rgba(239, 68, 68, 0.18) !important;
+  color: #f87171 !important;
+}
+

@@ -4,9 +4,14 @@
 // ============================================================
 import { t, getCurrentLang } from '../i18n/index.js';
 import { createAppShell } from '../components/AppShell.js';
-import { getCurrentUser, getAuthHeaders } from '../store.js';
+import { getCurrentUser, getAuthHeaders, getApiBaseUrl } from '../store.js';
 import { navigate } from '../router.js';
 import { showToast } from '../components/Toast.js';
+
+function escapeHtml(str) {
+  if (typeof str !== 'string') return '';
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
 export async function renderAdminDashboard() {
   const user = getCurrentUser();
@@ -79,25 +84,25 @@ export async function renderAdminDashboard() {
   // Load stats
   async function loadStats() {
     try {
-      const res = await fetch('/api/admin/stats', {
+      const res = await fetch(`${getApiBaseUrl()}/api/admin/stats`, {
         headers: getAuthHeaders()
       });
       const json = await res.json();
       if (json.success) stats = json.data;
     } catch {
-      // Use demo stats for demo purposes
+      // API call failed
     }
 
-    // Demo fallback for government presentation
     if (!stats) {
       stats = {
-        totalFarmers: 247,
-        totalBuyers: 89,
-        totalProducts: 412,
-        totalOrders: 156,
-        totalRevenue: 2340000,
-        pendingExpertRequests: 3,
-        activeIotDevices: 8
+        totalFarmers: 0,
+        totalBuyers: 0,
+        totalProducts: 0,
+        totalOrders: 0,
+        totalRevenue: 0,
+        pendingExpertRequests: 0,
+        activeIotDevices: 0,
+        _isDemoData: true
       };
     }
 
@@ -124,6 +129,17 @@ export async function renderAdminDashboard() {
         <div class="admin-stat-label">${s.label}</div>
       </div>
     `).join('');
+
+    if (stats._isDemoData) {
+      const existingBanner = page.querySelector('#admin-demo-warning');
+      if (!existingBanner) {
+        const banner = document.createElement('div');
+        banner.id = 'admin-demo-warning';
+        banner.style.cssText = 'background:#fef3c7;color:#92400e;padding:0.75rem 1rem;border-radius:8px;text-align:center;font-size:0.875rem;margin:1rem 0;';
+        banner.textContent = isHi ? '⚠️ लाइव एडमिन डेटा लोड नहीं हो सका। वास्तविक डेटाबेस कनेक्शन चेक करें।' : '⚠️ Live admin statistics unavailable. Showing zero baseline.';
+        grid.parentNode.insertBefore(banner, grid.nextSibling);
+      }
+    }
   }
 
   function renderOverview() {
@@ -223,21 +239,40 @@ export async function renderAdminDashboard() {
     `;
   }
 
-  function renderFarmers() {
-    // Demo farmer data
-    const farmers = Array.from({ length: 8 }, (_, i) => ({
-      name: ['Ramesh Patel', 'Sunita Devi', 'Gurpreet Singh', 'Anita Kulkarni', 'Vijay Kumar', 'Meena Sharma', 'Raju Desai', 'Priya Nair'][i],
-      state: ['Maharashtra', 'UP', 'Punjab', 'Maharashtra', 'Gujarat', 'MP', 'Gujarat', 'Kerala'][i],
-      crops: ['Wheat, Onion', 'Rice, Mustard', 'Wheat, Cotton', 'Sugarcane', 'Cotton, Groundnut', 'Soybean', 'Wheat, Bajra', 'Rubber, Coconut'][i],
-      products: [3, 1, 2, 4, 2, 1, 3, 2][i],
-      revenue: [24500, 8200, 15600, 38900, 12300, 6700, 22100, 9800][i]
-    }));
+  async function renderFarmers(content) {
+    content.innerHTML = '<div class="loader-overlay" style="min-height:200px"><div class="spinner"></div></div>';
+    let farmers = [];
+    let totalCount = 0;
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/admin/farmers`, { headers: getAuthHeaders() });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        farmers = json.data;
+        totalCount = json.pagination?.total || farmers.length;
+      }
+    } catch {
+      // ignore
+    }
 
-    return `
+    if (!farmers.length) {
+      content.innerHTML = `
+        <div class="admin-farmers-table">
+          <div class="table-header">
+            <h3>👨‍🌾 ${isHi ? 'किसान सूची' : 'Farmer List'}</h3>
+          </div>
+          <p style="text-align:center;color:var(--text-muted);padding:3rem 1rem">
+            ${isHi ? 'कोई किसान डेटा उपलब्ध नहीं है।' : 'No farmer accounts registered yet.'}
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    content.innerHTML = `
       <div class="admin-farmers-table">
         <div class="table-header">
           <h3>👨‍🌾 ${isHi ? 'किसान सूची' : 'Farmer List'}</h3>
-          <span class="table-count">${isHi ? `कुल: ${stats?.totalFarmers || '—'}` : `Total: ${stats?.totalFarmers || '—'}`}</span>
+          <span class="table-count">${isHi ? `कुल: ${totalCount}` : `Total: ${totalCount}`}</span>
         </div>
         <div class="farmers-table-wrap">
           <table class="farmers-table">
@@ -245,19 +280,19 @@ export async function renderAdminDashboard() {
               <tr>
                 <th>${isHi ? 'नाम' : 'Name'}</th>
                 <th>${isHi ? 'राज्य' : 'State'}</th>
-                <th>${isHi ? 'फसलें' : 'Crops'}</th>
-                <th>${isHi ? 'उत्पाद' : 'Products'}</th>
-                <th>${isHi ? 'राजस्व' : 'Revenue'}</th>
+                <th>${isHi ? 'जिला' : 'District'}</th>
+                <th>${isHi ? 'मोबाइल' : 'Mobile'}</th>
+                <th>${isHi ? 'ईमेल' : 'Email'}</th>
               </tr>
             </thead>
             <tbody>
               ${farmers.map(f => `
                 <tr>
-                  <td><strong>${f.name}</strong></td>
-                  <td>${f.state}</td>
-                  <td class="crops-cell">${f.crops}</td>
-                  <td><span class="badge badge-green">${f.products}</span></td>
-                  <td class="revenue-cell">₹${f.revenue.toLocaleString('en-IN')}</td>
+                  <td><strong>${escapeHtml(f.name || '')}</strong></td>
+                  <td>${escapeHtml(f.state || '—')}</td>
+                  <td>${escapeHtml(f.district || '—')}</td>
+                  <td>${escapeHtml(f.mobile || '—')}</td>
+                  <td>${escapeHtml(f.email || '—')}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -267,15 +302,32 @@ export async function renderAdminDashboard() {
     `;
   }
 
-  function renderIotStatus() {
-    const devices = [
-      { id: 'KSK-001', name: 'Village A — Block North', farmer: 'Ramesh Patel', online: true, battery: 87, lastSeen: '2 min ago' },
-      { id: 'KSK-002', name: 'Village A — Block South', farmer: 'Sunita Devi', online: true, battery: 65, lastSeen: '5 min ago' },
-      { id: 'KSK-003', name: 'Village B — Main Field', farmer: 'Gurpreet Singh', online: false, battery: 12, lastSeen: '3 hrs ago' },
-      { id: 'KSK-004', name: 'Village C — Block East', farmer: 'Anita Kulkarni', online: true, battery: 91, lastSeen: 'Just now' },
-    ];
+  async function renderIotStatus(content) {
+    content.innerHTML = '<div class="loader-overlay" style="min-height:200px"><div class="spinner"></div></div>';
+    let devices = [];
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/iot/devices`, { headers: getAuthHeaders() });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        devices = json.data;
+      }
+    } catch {
+      // ignore
+    }
 
-    return `
+    if (!devices.length) {
+      content.innerHTML = `
+        <div class="iot-admin-view">
+          <h3>📡 ${isHi ? 'IoT डिवाइस स्थिति' : 'IoT Device Status'}</h3>
+          <p style="text-align:center;color:var(--text-muted);padding:3rem 1rem">
+            ${isHi ? 'कोई IoT डिवाइस पंजीकृत नहीं है।' : 'No IoT devices registered yet.'}
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    content.innerHTML = `
       <div class="iot-admin-view">
         <h3>📡 ${isHi ? 'IoT डिवाइस स्थिति' : 'IoT Device Status'}</h3>
         <div class="iot-admin-summary">
@@ -287,13 +339,12 @@ export async function renderAdminDashboard() {
             <div class="iot-admin-device ${d.online ? 'online' : 'offline'}">
               <div class="device-status-dot ${d.online ? 'dot-online' : 'dot-offline'}"></div>
               <div class="device-info">
-                <div class="device-name">${d.name}</div>
-                <div class="device-farmer">👨‍🌾 ${d.farmer}</div>
+                <div class="device-name">${escapeHtml(d.name || d.deviceId)}</div>
+                <div class="device-farmer">📍 ${escapeHtml(d.location || '—')}</div>
               </div>
               <div class="device-meta">
-                <div class="device-id">${d.id}</div>
-                <div class="device-battery">🔋 ${d.battery}%</div>
-                <div class="device-last-seen">${d.lastSeen}</div>
+                <div class="device-id">${escapeHtml(d.deviceId)}</div>
+                <div class="device-last-seen">${d.lastSeen ? new Date(d.lastSeen).toLocaleString('en-IN') : (isHi ? 'कभी नहीं' : 'Never')}</div>
               </div>
               <div class="device-chip ${d.online ? 'chip-online' : 'chip-offline'}">
                 ${d.online ? (isHi ? '🟢 ऑनलाइन' : '🟢 Online') : (isHi ? '🔴 ऑफलाइन' : '🔴 Offline')}
@@ -305,29 +356,43 @@ export async function renderAdminDashboard() {
     `;
   }
 
-  function renderExpertRequests() {
-    const requests = [
-      { farmer: 'Ramesh Patel', crop: 'Wheat', problem: 'Yellow rust on leaves, spreading fast', days: 1, urgent: true },
-      { farmer: 'Sunita Devi', crop: 'Rice', problem: 'Brown spots appearing on grains', days: 2, urgent: false },
-      { farmer: 'Vijay Kumar', crop: 'Cotton', problem: 'Pink bollworm infestation', days: 3, urgent: true }
-    ];
+  async function renderExpertRequests(content) {
+    content.innerHTML = '<div class="loader-overlay" style="min-height:200px"><div class="spinner"></div></div>';
+    let requests = [];
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/expert/requests`, { headers: getAuthHeaders() });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        requests = json.data;
+      }
+    } catch {
+      // ignore
+    }
 
-    return `
+    if (!requests.length) {
+      content.innerHTML = `
+        <div class="expert-requests-admin">
+          <h3>👨‍⚕️ ${isHi ? 'विशेषज्ञ परामर्श अनुरोध' : 'Expert Consultation Requests'}</h3>
+          <p style="text-align:center;color:var(--text-muted);padding:3rem 1rem">
+            ${isHi ? 'कोई लंबित अनुरोध नहीं है।' : 'No consultation requests found.'}
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    content.innerHTML = `
       <div class="expert-requests-admin">
         <h3>👨‍⚕️ ${isHi ? 'विशेषज्ञ परामर्श अनुरोध' : 'Expert Consultation Requests'}</h3>
         ${requests.map(r => `
-          <div class="expert-req-card ${r.urgent ? 'urgent' : ''}">
+          <div class="expert-req-card ${r.status === 'pending' ? 'urgent' : ''}">
             <div class="expert-req-header">
-              <div class="expert-req-farmer">👨‍🌾 ${r.farmer}</div>
-              <div class="expert-req-crop">🌾 ${r.crop}</div>
-              ${r.urgent ? `<div class="urgent-badge">⚠️ ${isHi ? 'तत्काल' : 'Urgent'}</div>` : ''}
-              <div class="expert-req-age">${r.days}d ${isHi ? 'पहले' : 'ago'}</div>
+              <div class="expert-req-farmer">👨‍🌾 ${escapeHtml(r.farmerName || 'Farmer')}</div>
+              <div class="expert-req-crop">🌾 ${escapeHtml(r.cropType || '—')}</div>
+              <div class="urgent-badge">${escapeHtml(r.status || 'pending')}</div>
+              <div class="expert-req-age">${new Date(r.createdAt || Date.now()).toLocaleDateString()}</div>
             </div>
-            <p class="expert-req-problem">${r.problem}</p>
-            <div class="expert-req-actions">
-              <button class="btn btn-primary btn-sm">${isHi ? '💬 जवाब दें' : '💬 Respond'}</button>
-              <button class="btn btn-ghost btn-sm">${isHi ? '📞 कॉल करें' : '📞 Call'}</button>
-            </div>
+            <p class="expert-req-problem">${escapeHtml(r.problem || '')}</p>
           </div>
         `).join('')}
       </div>
@@ -338,18 +403,25 @@ export async function renderAdminDashboard() {
     const content = page.querySelector('#admin-tab-content');
     if (!content) return;
     switch (activeTab) {
-      case 'overview': content.innerHTML = renderOverview(); break;
-      case 'farmers': content.innerHTML = renderFarmers(); break;
-      case 'iot': content.innerHTML = renderIotStatus(); break;
-      case 'expert': content.innerHTML = renderExpertRequests(); break;
+      case 'overview':
+        content.innerHTML = renderOverview();
+        content.querySelector('#view-expert-btn')?.addEventListener('click', () => {
+          activeTab = 'expert';
+          page.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+          page.querySelector('#tab-expert')?.classList.add('active');
+          renderTabContent();
+        });
+        break;
+      case 'farmers':
+        renderFarmers(content);
+        break;
+      case 'iot':
+        renderIotStatus(content);
+        break;
+      case 'expert':
+        renderExpertRequests(content);
+        break;
     }
-    // Sub-events
-    content.querySelector('#view-expert-btn')?.addEventListener('click', () => {
-      activeTab = 'expert';
-      page.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
-      page.querySelector('#tab-expert')?.classList.add('active');
-      renderTabContent();
-    });
   }
 
   // Tab events
@@ -362,10 +434,40 @@ export async function renderAdminDashboard() {
     });
   });
 
-  // Export button
+  // Export button: Real CSV download
   page.querySelector('#export-btn')?.addEventListener('click', () => {
-    showToast(isHi ? '📥 निर्यात शुरू हो गया...' : '📥 Export started...', 'info');
-    setTimeout(() => showToast(isHi ? '✅ डेटा CSV में डाउनलोड हो गया' : '✅ Data exported to CSV', 'success'), 1500);
+    if (!stats) {
+      showToast(isHi ? 'निर्यात करने के लिए कोई डेटा नहीं' : 'No statistics available to export', 'error');
+      return;
+    }
+
+    try {
+      const rows = [
+        ['Metric', 'Value'],
+        ['Total Farmers', stats.totalFarmers || 0],
+        ['Total Buyers', stats.totalBuyers || 0],
+        ['Total Products', stats.totalProducts || 0],
+        ['Total Orders', stats.totalOrders || 0],
+        ['Total Revenue (INR)', stats.totalRevenue || 0],
+        ['Pending Expert Requests', stats.pendingExpertRequests || 0],
+        ['Active IoT Devices', stats.activeIotDevices || 0],
+        ['Generated At', new Date().toISOString()]
+      ];
+
+      const csvContent = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ksk_admin_stats_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(isHi ? '✅ वास्तविक CSV रिपोर्ट डाउनलोड हो गई' : '✅ CSV report downloaded successfully', 'success');
+    } catch (err) {
+      showToast(isHi ? 'निर्यात विफल रहा' : 'Export failed: ' + err.message, 'error');
+    }
   });
 
   await loadStats();

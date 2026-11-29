@@ -345,9 +345,9 @@ body.night-mode .hp-hero-img-night {
 
 /* ═══ Trust Bar ═══ */
 .hp-trust-bar {
-  background: linear-gradient(135deg, var(--green-800), var(--green-900));
+  background: linear-gradient(135deg, #e4f4d7, #d0ebb8);
   padding: var(--space-6) 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(60, 92, 48, 0.12);
 }
 
 .hp-trust-grid {
@@ -361,16 +361,16 @@ body.night-mode .hp-hero-img-night {
   display: block;
   font-size: var(--text-2xl);
   font-weight: 800;
-  color: var(--green-300);
+  color: #1b3d16;
   letter-spacing: -0.02em;
 }
 
 .hp-trust-item span {
   font-size: var(--text-xs);
-  color: rgba(200, 230, 190, 0.65);
+  color: #2f5a2a;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* ═══ Section headers ═══ */
@@ -817,3 +817,43 @@ body.night-mode .hp-hero-img-night {
     padding: 1.5rem;
   }
 }
+
+/* ============================================================
+   🌙 Night Mode Auth & Homepage Overrides
+   ============================================================ */
+
+body.night-mode .auth-switch button {
+  color: var(--accent) !important;
+}
+
+body.night-mode .auth-switch button:hover {
+  color: #6db0ff !important;
+}
+
+body.night-mode .hp-feature-card,
+body.night-mode .hp-stat-card {
+  background: rgba(8, 15, 32, 0.78) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .hp-cta-banner {
+  background: linear-gradient(135deg, rgba(8, 15, 32, 0.95), rgba(4, 9, 20, 0.95)) !important;
+  border-color: rgba(74, 144, 226, 0.25) !important;
+}
+
+body.night-mode .hp-trust-bar {
+  background: linear-gradient(135deg, #68b449, #81c165) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.15) !important;
+}
+
+body.night-mode .hp-trust-item strong {
+  color: #000000 !important;
+  font-weight: 900 !important;
+}
+
+body.night-mode .hp-trust-item span {
+  color: #000000 !important;
+  font-weight: 700 !important;
+}
+
+

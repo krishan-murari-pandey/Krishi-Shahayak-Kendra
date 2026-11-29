@@ -2,7 +2,14 @@
 // Global Application Store — Krishi Sahayak Kendra
 // ============================================================
 
-const SERVER = '';  // Vite proxy routes /api to backend
+export function getApiBaseUrl() {
+  if (typeof window !== 'undefined' && window.location.hostname === 'localhost' && window.location.port === '5173') {
+    return 'http://localhost:8787';
+  }
+  return '';
+}
+
+const SERVER = getApiBaseUrl();
 
 const KEYS = {
   CURRENT_USER: 'ksk_current_user',
@@ -107,11 +114,11 @@ export async function apiFetchProducts(sellerId = null) {
   return json.ok ? json.data : [];
 }
 
-export async function apiSaveProduct(product) {
+export async function apiSaveProduct(productOrProducts) {
   const res = await fetch(`${SERVER}/api/products`, {
     method: 'POST',
     headers: getAuthHeaders(),
-    body: JSON.stringify(product)
+    body: JSON.stringify(productOrProducts)
   });
   return res.json();
 }

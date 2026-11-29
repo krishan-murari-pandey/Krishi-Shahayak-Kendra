@@ -27,6 +27,7 @@ export function renderPricePredictorPage() {
   let imageMime = 'image/jpeg';
   let result = null;
   let loading = false;
+  let apiKeyNeeded = false;
 
   function render() {
     const seasons = t('seasons');
@@ -56,7 +57,7 @@ export function renderPricePredictorPage() {
 
           <div class="ai-result-card">
             <h2>${t('predictedPrice')}</h2>
-            ${loading ? renderLoading() : result ? renderPriceResult(result) : renderPlaceholder()}
+            ${loading ? renderLoading() : result ? renderPriceResult(result) : apiKeyNeeded ? renderApiKeyNotice() : renderPlaceholder()}
           </div>
         </div>
       </div>
@@ -153,6 +154,20 @@ export function renderPricePredictorPage() {
     `;
   }
 
+  function renderApiKeyNotice() {
+    const isHi = getCurrentLang() === 'hi';
+    return `
+      <div class="result-placeholder" style="border: 1px dashed var(--accent); padding: 2rem 1.25rem; border-radius: 12px; text-align: center">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem">🔑</div>
+        <h3 style="margin-bottom: 0.5rem; font-size: 1.15rem">${isHi ? 'लाइव AI API Key आवश्यक' : 'Live Gemini AI Key Required'}</h3>
+        <p style="color: var(--text-secondary); max-width: 440px; margin: 0 auto 1.5rem auto; font-size: 0.9rem; line-height: 1.5">
+          ${isHi ? 'सटीक रियल-टाइम मंडी भाव अनुमान प्राप्त करने के लिए सेटिंग्स में अपनी Google Gemini API Key दर्ज करें।' : 'To generate live real-time crop market predictions, please configure your Google Gemini API key in Settings.'}
+        </p>
+        <a href="#/settings" class="btn btn-primary btn-sm" style="display: inline-block">⚙️ ${isHi ? 'सेटिंग्स में जाएं' : 'Go to Settings'}</a>
+      </div>
+    `;
+  }
+
   function renderPriceResult(r) {
     const trendClass = r.trend === 'rising' ? 'trend-rising' : r.trend === 'falling' ? 'trend-falling' : 'trend-stable';
     const trendLabel = r.trend === 'rising' ? t('rising') : r.trend === 'falling' ? t('falling') : t('stable');
@@ -215,9 +230,10 @@ export function renderPricePredictorPage() {
 
     loading = true;
     result = null;
+    apiKeyNeeded = false;
     render();
 
-    result = await predictPrice({
+    const data = await predictPrice({
       cropName,
       location: page.querySelector('#crop-location').value,
       moisture: page.querySelector('#crop-moisture').value,
@@ -228,6 +244,16 @@ export function renderPricePredictorPage() {
     });
 
     loading = false;
+    if (data && (data.recommendedPrice || data.recommended || data.minPrice)) {
+      result = {
+        ...data,
+        recommended: data.recommended || data.recommendedPrice,
+        minPrice: data.minPrice,
+        maxPrice: data.maxPrice
+      };
+    } else {
+      apiKeyNeeded = true;
+    }
     render();
   }
 
@@ -236,12 +262,23 @@ export function renderPricePredictorPage() {
 
     loading = true;
     result = null;
+    apiKeyNeeded = false;
     render();
 
     const base64 = imageBase64.split(',')[1];
-    result = await predictPriceFromImage(base64, imageMime, getCurrentLang());
+    const data = await predictPriceFromImage(base64, imageMime, getCurrentLang());
 
     loading = false;
+    if (data && (data.recommendedPrice || data.recommended || data.minPrice)) {
+      result = {
+        ...data,
+        recommended: data.recommended || data.recommendedPrice,
+        minPrice: data.minPrice,
+        maxPrice: data.maxPrice
+      };
+    } else {
+      apiKeyNeeded = true;
+    }
     render();
   }
 

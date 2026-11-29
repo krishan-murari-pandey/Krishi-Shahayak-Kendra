@@ -1,50 +1,14 @@
 // ============================================================
-// IoT Mock Service Layer — Krishi Sahayak Kendra
-// Realistic mock data that can be replaced with real hardware
+// IoT Service Layer — Real-Time Telemetry & Hardware Sync
 // ============================================================
 
-import { getAuthHeaders } from '../store.js';
+import { getAuthHeaders, getApiBaseUrl } from '../store.js';
 
-const SERVER = '';
-
-// ---- Mock Data Generator ----
-function generateMockReading(deviceId = 'device-001') {
-  const baseTime = new Date().toISOString();
-  const hour = new Date().getHours();
-  const isMorning = hour >= 6 && hour <= 10;
-  const isNight = hour >= 22 || hour <= 5;
-
-  return {
-    deviceId,
-    timestamp: baseTime,
-    soilMoisture: Math.round(35 + Math.random() * 30 + (isMorning ? 10 : 0)),      // % (optimal: 40-70)
-    soilTemperature: Math.round((20 + Math.random() * 15) * 10) / 10,               // °C
-    airTemperature: Math.round((22 + Math.random() * 18 + (isNight ? -8 : 0)) * 10) / 10,
-    humidity: Math.round(45 + Math.random() * 35),                                   // %
-    soilPh: Math.round((5.5 + Math.random() * 3) * 10) / 10,                       // optimal: 6.0-7.5
-    rainfall: Math.round(Math.random() * 5),                                          // mm today
-    waterTankLevel: Math.round(40 + Math.random() * 55),                             // %
-    pumpStatus: Math.random() > 0.7,                                                  // on/off
-    batteryLevel: Math.round(65 + Math.random() * 30),                               // %
-    online: Math.random() > 0.1                                                       // 90% uptime
-  };
-}
-
-// Cached mock reading that changes every 30 seconds
-let _mockCache = null;
-let _mockCacheTime = 0;
-
-function getMockReading(deviceId) {
-  const now = Date.now();
-  if (!_mockCache || now - _mockCacheTime > 30000) {
-    _mockCache = generateMockReading(deviceId);
-    _mockCacheTime = now;
-  }
-  return { ..._mockCache, deviceId };
-}
+const SERVER = getApiBaseUrl();
 
 // ---- Alert Logic ----
 export function getIotAlerts(reading, lang = 'en') {
+  if (!reading) return [];
   const alerts = [];
 
   const messages = {
@@ -127,49 +91,40 @@ export function getIotRecommendation(reading, lang = 'en') {
 export async function fetchIotDevices() {
   try {
     const res = await fetch(`${SERVER}/api/iot/devices`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error('fetch_failed');
+    if (!res.ok) return [];
     const json = await res.json();
-    if (json.success) return json.data;
-  } catch {
-    // Fall back to mock
+    return json.success && Array.isArray(json.data) ? json.data : [];
+  } catch (err) {
+    console.warn('[iot] Failed to fetch live IoT devices:', err?.message);
+    return [];
   }
-  return [
-    {
-      id: 'device-001',
-      name: 'Main Field Sensor',
-      nameHi: 'मुख्य खेत सेंसर',
-      location: 'Field Block A',
-      locationHi: 'खेत ब्लॉक A',
-      type: 'soil_weather',
-      online: true,
-      installedAt: '2024-01-15'
-    }
-  ];
 }
 
 export async function fetchIotReading(deviceId = 'device-001', lang = 'en') {
   try {
-    const res = await fetch(`${SERVER}/api/iot/readings/${deviceId}`);
-    if (!res.ok) throw new Error('fetch_failed');
-    const json = await res.json();
-    if (json.success) {
-      const reading = json.data;
-      return {
-        reading,
-        alerts: getIotAlerts(reading, lang),
-        recommendations: getIotRecommendation(reading, lang)
-      };
+    const res = await fetch(`${SERVER}/api/iot/readings/${deviceId}`, { headers: getAuthHeaders() });
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data) {
+        const reading = json.data;
+        return {
+          reading,
+          alerts: getIotAlerts(reading, lang),
+          recommendations: getIotRecommendation(reading, lang),
+          isMock: false
+        };
+      }
     }
-  } catch {
-    // Fall back to mock
+  } catch (err) {
+    console.warn('[iot] Live reading fetch error:', err?.message);
   }
 
-  const reading = getMockReading(deviceId);
+  // Real-time API only: return null reading if hardware has not sent telemetry
   return {
-    reading,
-    alerts: getIotAlerts(reading, lang),
-    recommendations: getIotRecommendation(reading, lang),
-    isMock: true
+    reading: null,
+    alerts: [],
+    recommendations: [],
+    isMock: false
   };
 }
 

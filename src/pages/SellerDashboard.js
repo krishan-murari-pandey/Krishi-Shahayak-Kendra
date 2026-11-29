@@ -6,11 +6,17 @@ import { t } from '../i18n/index.js';
 import { createAppShell } from '../components/AppShell.js';
 import { getCurrentUser, apiFetchProducts, apiDeleteProduct, apiFetchSellerOrders } from '../store.js';
 import { showToast } from '../components/Toast.js';
+import { createWeatherWidget } from '../components/WeatherWidget.js';
 
 const CATEGORY_EMOJIS = {
   Grains: '🌾', Vegetables: '🥦', Fruits: '🍎', Spices: '🌶️',
   Oilseeds: '🫒', 'Cash Crops': '💰', Pulses: '🫘', Other: '📦'
 };
+
+function escapeHtml(str) {
+  if (typeof str !== 'string') return '';
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
 export async function renderSellerDashboard() {
   const user = getCurrentUser();
@@ -33,13 +39,15 @@ export async function renderSellerDashboard() {
 
   const totalValue = products.reduce((s, p) => s + Number(p.price || 0), 0);
   const totalRevenue = orders.reduce((s, o) => s + Number(o.totalPrice || 0), 0);
+  const safeFarmerName = escapeHtml(user.name?.split(' ')[0] || t('farmer'));
+  const safeLocation = escapeHtml([user.village, user.district, user.state].filter(Boolean).join(', ') || t('india'));
 
   page.innerHTML = `
     <div class="container">
       <div class="dashboard-header">
         <div class="dashboard-header-left">
-          <h1>${t('welcome')}, ${user.name?.split(' ')[0] || t('farmer')}!</h1>
-          <p>${[user.village, user.district, user.state].filter(Boolean).join(', ') || t('india')}</p>
+          <h1>${t('welcome')}, ${safeFarmerName}!</h1>
+          <p>${safeLocation}</p>
         </div>
         <div class="dashboard-header-right">
           <button class="btn btn-primary" id="btn-add-product">+ ${t('addProduct')}</button>
@@ -64,6 +72,8 @@ export async function renderSellerDashboard() {
           <div class="stat-info"><h3>₹${totalRevenue.toLocaleString('en-IN')}</h3><p>${t('totalRevenue') || 'Total Revenue'}</p></div>
         </div>
       </div>
+
+      <div id="seller-weather-wrapper"></div>
 
       <div class="tools-section">
         <h2>${t('aiToolsForFarmers')}</h2>
@@ -114,6 +124,8 @@ export async function renderSellerDashboard() {
     </div>
   `;
 
+  page.querySelector('#seller-weather-wrapper')?.appendChild(createWeatherWidget());
+
   page.querySelector('#btn-add-product')?.addEventListener('click', () => navigate('/add-product'));
   page.querySelector('#empty-add-btn')?.addEventListener('click', () => navigate('/add-product'));
 
@@ -122,8 +134,14 @@ export async function renderSellerDashboard() {
       event.stopPropagation();
       const id = btn.dataset.id;
       if (confirm(t('confirmDeleteProduct'))) {
-        await apiDeleteProduct(id);
-        showToast(t('productRemoved'), 'info');
+        btn.disabled = true;
+        btn.textContent = '...';
+        const res = await apiDeleteProduct(id);
+        if (res && (res.ok || res.success)) {
+          showToast(t('productRemoved'), 'info');
+        } else {
+          showToast(res?.error || res?.message || 'Error deleting listing', 'error');
+        }
         renderSellerDashboard();
       }
     });
@@ -133,19 +151,24 @@ export async function renderSellerDashboard() {
 function renderOrderCard(order) {
   const date = new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   const statusColor = order.status === 'confirmed' ? '#22c55e' : '#f59e0b';
+  const safeProdName = escapeHtml(order.productName || '—');
+  const safeBuyerName = escapeHtml(order.buyerName || 'Buyer');
+  const safeBuyerPhone = escapeHtml(order.buyerPhone || '');
+  const safeUnit = escapeHtml(order.unit || '');
+  const safeStatus = escapeHtml(order.status || 'confirmed');
   return `
     <div class="order-card animate-up">
       <div class="order-card-header">
         <div>
-          <div class="order-product-name">${order.productName || '—'}</div>
-          <div class="order-buyer">👤 ${order.buyerName || 'Buyer'} ${order.buyerPhone ? `• ${order.buyerPhone}` : ''}</div>
+          <div class="order-product-name">${safeProdName}</div>
+          <div class="order-buyer">👤 ${safeBuyerName} ${safeBuyerPhone ? `• ${safeBuyerPhone}` : ''}</div>
         </div>
         <span class="badge" style="background:${statusColor}20;color:${statusColor};border:1px solid ${statusColor}40;padding:0.3rem 0.75rem;border-radius:999px;font-size:0.75rem;font-weight:600">
-          ${order.status || 'confirmed'}
+          ${safeStatus}
         </span>
       </div>
       <div class="order-card-body">
-        <div class="order-stat"><span>Qty</span><strong>${order.quantityBought} ${order.unit || ''}</strong></div>
+        <div class="order-stat"><span>Qty</span><strong>${order.quantityBought} ${safeUnit}</strong></div>
         <div class="order-stat"><span>Price/unit</span><strong>₹${Number(order.pricePerUnit || 0).toLocaleString('en-IN')}</strong></div>
         <div class="order-stat"><span>Total</span><strong style="color:var(--accent)">₹${Number(order.totalPrice || 0).toLocaleString('en-IN')}</strong></div>
         <div class="order-stat"><span>Date</span><strong>${date}</strong></div>
@@ -156,23 +179,29 @@ function renderOrderCard(order) {
 
 function renderSellerProductCard(product) {
   const emoji = CATEGORY_EMOJIS[product.category] || '📦';
+  const safeName = escapeHtml(product.name || '');
+  const safeCategory = escapeHtml(product.category || 'General');
+  const safeUnit = escapeHtml(product.unit || 'unit');
+  const safeLocation = escapeHtml(product.location || t('notSpecified'));
+  const safeAvailable = escapeHtml(product.availableDate || '—');
+  const pid = escapeHtml(product._id || product.id || '');
   return `
     <div class="product-card">
       <div class="product-image">
-        ${product.image ? `<img src="${product.image}" alt="${product.name}">` : `<span style="font-size:2.5rem">${emoji}</span>`}
+        ${product.image ? `<img src="${escapeHtml(product.image)}" alt="${safeName}">` : `<span style="font-size:2.5rem">${emoji}</span>`}
       </div>
       <div class="product-body">
-        <h3 class="product-title">${product.name}</h3>
+        <h3 class="product-title">${safeName}</h3>
         <div class="product-meta">
-          <span class="badge badge-green">${product.category}</span>
-          <span class="badge badge-gold">${product.quantity} ${product.unit}</span>
+          <span class="badge badge-green">${safeCategory}</span>
+          <span class="badge badge-gold">${escapeHtml(product.quantity || '')} ${safeUnit}</span>
         </div>
-        <div class="product-price">₹${Number(product.price).toLocaleString('en-IN')}<span>/${product.unit}</span></div>
+        <div class="product-price">₹${Number(product.price).toLocaleString('en-IN')}<span>/${safeUnit}</span></div>
         <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1rem">
-          ${product.location || t('notSpecified')} &nbsp;|&nbsp; ${product.availableDate || '—'}
+          ${safeLocation} &nbsp;|&nbsp; ${safeAvailable}
         </p>
         <div class="product-actions">
-          <button class="btn btn-ghost btn-sm delete-product-btn" data-id="${product._id || product.id}">${t('remove')}</button>
+          <button class="btn btn-ghost btn-sm delete-product-btn" data-id="${pid}">${t('remove')}</button>
         </div>
       </div>
     </div>

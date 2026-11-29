@@ -70,7 +70,8 @@ export async function fetchWeatherByLocation(lat, lon, lang = 'en') {
     const data = await res.json();
     return normalizeWeatherData(data, lang);
   } catch (err) {
-    return getMockWeather(lang);
+    console.warn('[weather] Live fetch failed:', err?.message);
+    return null;
   }
 }
 
@@ -87,13 +88,13 @@ export async function fetchWeatherByCity(city = 'New Delhi', lang = 'en') {
   } catch {
     // ignore
   }
-  return getMockWeather(lang);
+  return await fetchWeatherByLocation(28.6139, 77.2090, lang);
 }
 
 export async function getUserLocationWeather(lang = 'en') {
   return new Promise((resolve) => {
     if (!navigator.geolocation) {
-      resolve(getMockWeather(lang));
+      fetchWeatherByLocation(28.6139, 77.2090, lang).then(resolve);
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -101,7 +102,10 @@ export async function getUserLocationWeather(lang = 'en') {
         const data = await fetchWeatherByLocation(pos.coords.latitude, pos.coords.longitude, lang);
         resolve(data);
       },
-      () => resolve(getMockWeather(lang)),
+      async () => {
+        const data = await fetchWeatherByLocation(28.6139, 77.2090, lang);
+        resolve(data);
+      },
       { timeout: 8000 }
     );
   });
@@ -142,32 +146,5 @@ function normalizeWeatherData(data, lang) {
     },
     days,
     source: 'Open-Meteo'
-  };
-}
-
-function getMockWeather(lang) {
-  const days = ['Today', 'Tomorrow', 'Day 3', 'Day 4', 'Day 5'];
-  const daysHi = ['आज', 'कल', 'तीसरा दिन', 'चौथा दिन', 'पांचवां दिन'];
-  const mockTemps = [32, 34, 30, 28, 33];
-  const mockCodes = [1, 0, 61, 3, 2];
-
-  return {
-    current: { temp: 32, windSpeed: 12, icon: '🌤️', desc: lang === 'hi' ? 'अधिकतर साफ' : 'Mainly Clear' },
-    days: mockTemps.map((t, i) => {
-      const desc = getWeatherDesc(mockCodes[i], lang);
-      const advice = getFarmingAdvice({ precipitation_sum: mockCodes[i] === 61 ? 8 : 0, temperature_2m_max: t, windspeed_10m_max: 12 }, lang);
-      return {
-        date: lang === 'hi' ? daysHi[i] : days[i],
-        icon: desc.icon,
-        desc: desc.desc,
-        maxTemp: t,
-        minTemp: t - 8,
-        precipitation: mockCodes[i] === 61 ? 8 : 0,
-        windSpeed: 12,
-        advice
-      };
-    }),
-    source: 'Mock (Demo)',
-    isMock: true
   };
 }

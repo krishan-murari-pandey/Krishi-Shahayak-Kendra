@@ -708,3 +708,358 @@
     display: inline-flex;
   }
 }
+
+/* ============================================================
+   🌙 Night Mode Component Overrides
+   ============================================================ */
+
+body.night-mode .navbar-mobile-drawer {
+  background: rgba(6, 12, 27, 0.98) !important;
+  border-left: 1px solid rgba(74, 144, 226, 0.22);
+  color: var(--text-primary) !important;
+}
+
+body.night-mode .navbar-mobile-close {
+  background: rgba(8, 15, 32, 0.8) !important;
+  border-color: rgba(74, 144, 226, 0.25) !important;
+  color: var(--text-primary) !important;
+}
+
+body.night-mode .nav-link-mobile {
+  background: rgba(74, 144, 226, 0.08) !important;
+  color: var(--text-secondary) !important;
+}
+
+body.night-mode .nav-link-mobile.active {
+  background: rgba(74, 144, 226, 0.18) !important;
+  color: var(--accent) !important;
+}
+
+body.night-mode .navbar-mobile-user-card {
+  background: rgba(8, 15, 32, 0.6) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .site-footer {
+  background: #02040a !important;
+  border-top: 1px solid rgba(74, 144, 226, 0.16) !important;
+}
+
+body.night-mode .site-footer-mark {
+  background: linear-gradient(135deg, #0b152d, #040916) !important;
+  border-color: rgba(74, 144, 226, 0.35) !important;
+  color: #74b0f2 !important;
+}
+
+body.night-mode .site-footer-link {
+  background: rgba(74, 144, 226, 0.1) !important;
+  color: var(--text-secondary) !important;
+}
+
+body.night-mode .site-footer-link:hover {
+  background: rgba(74, 144, 226, 0.2) !important;
+  color: var(--text-primary) !important;
+}
+
+body.night-mode .btn-theme-toggle {
+  background: rgba(8, 15, 32, 0.75) !important;
+  border-color: rgba(74, 144, 226, 0.28) !important;
+  color: #f0f4fc !important;
+}
+
+body.night-mode .navbar-mobile-toggle {
+  background: rgba(8, 15, 32, 0.75) !important;
+  border-color: rgba(74, 144, 226, 0.28) !important;
+  color: #f0f4fc !important;
+}
+
+body.night-mode .navbar-dropdown {
+  background: rgba(6, 12, 27, 0.96) !important;
+  border: 1px solid rgba(74, 144, 226, 0.28) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7) !important;
+}
+
+body.night-mode .dropdown-item {
+  color: var(--text-primary) !important;
+}
+
+body.night-mode .dropdown-item:hover {
+  background: rgba(74, 144, 226, 0.18) !important;
+  color: #ffffff !important;
+}
+
+body.night-mode .dropdown-item.danger {
+  color: #f87171 !important;
+}
+
+body.night-mode .dropdown-item.danger:hover {
+  background: rgba(239, 68, 68, 0.18) !important;
+  color: #ffffff !important;
+}
+
+body.night-mode .dropdown-divider {
+  background: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .language-selector-dropdown {
+  background: rgba(6, 12, 27, 0.96) !important;
+  border-color: rgba(74, 144, 226, 0.28) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7) !important;
+}
+
+body.night-mode .lang-dropdown-search {
+  background: rgba(8, 15, 32, 0.6) !important;
+  border-bottom-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .lang-search-input {
+  background: rgba(5, 10, 22, 0.8) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+  color: var(--text-primary) !important;
+}
+
+/* ============================================================
+   🌦️ Weather Widget Styles
+   ============================================================ */
+.weather-widget-card {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+}
+
+.weather-widget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.weather-widget-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.weather-header-icon {
+  font-size: 2.2rem;
+}
+
+.weather-widget-title h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+
+.weather-location-label {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.weather-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.weather-search-box {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.form-input-sm {
+  padding: 0.45rem 0.75rem !important;
+  font-size: 0.85rem !important;
+}
+
+.weather-loading, .weather-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1rem;
+  color: var(--text-muted);
+}
+
+.weather-current-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  background: rgba(74, 144, 226, 0.08);
+  border: 1px solid rgba(74, 144, 226, 0.18);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.weather-temp-main {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.weather-main-icon {
+  font-size: 3.2rem;
+}
+
+.weather-temp-number {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.weather-condition {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.weather-stats-grid {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.w-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.w-stat-label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.w-stat-val {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.weather-advisory-box {
+  background: rgba(79, 143, 55, 0.08);
+  border: 1px solid rgba(79, 143, 55, 0.2);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.weather-advisory-box h4 {
+  font-size: 0.92rem;
+  margin-bottom: 0.6rem;
+  color: var(--green-600);
+}
+
+.weather-advisory-box ul {
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.weather-advisory-box li {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.weather-forecast-section h4 {
+  font-size: 0.92rem;
+  margin-bottom: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.weather-forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.75rem;
+}
+
+.forecast-day-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 0.6rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.forecast-day-card .f-date {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.forecast-day-card .f-icon {
+  font-size: 1.6rem;
+}
+
+.forecast-day-card .f-temp {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.forecast-day-card .f-rain {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+body.night-mode .weather-advisory-box {
+  background: rgba(74, 144, 226, 0.1) !important;
+  border-color: rgba(74, 144, 226, 0.25) !important;
+}
+
+body.night-mode .weather-advisory-box h4 {
+  color: #6db0ff !important;
+}
+
+body.night-mode .forecast-day-card {
+  background: rgba(8, 15, 32, 0.6) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+/* ============================================================
+   Knowledge Hub Component Styles
+   ============================================================ */
+
+.knowledge-card {
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.35rem;
+  background: var(--surface);
+}
+
+.knowledge-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  border-color: var(--green-400);
+}
+
+body.night-mode .knowledge-card {
+  background: rgba(15, 23, 42, 0.7);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+body.night-mode .knowledge-card:hover {
+  border-color: rgba(52, 211, 153, 0.4);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+
+
+

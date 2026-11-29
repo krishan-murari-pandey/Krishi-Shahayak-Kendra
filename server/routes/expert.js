@@ -42,24 +42,28 @@ router.post('/request', requireAuth(['seller', 'buyer', 'admin']), async (req, r
 // GET /api/expert/requests - Fetch requests for admin panel (requires admin auth)
 router.get('/requests', requireAuth(['admin']), async (req, res) => {
   const { page = 1, limit = 50 } = req.query;
+  const safePage = Math.max(1, Math.floor(Number(page)) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit)) || 50));
   try {
     if (mongoAvailable()) {
-      const skip = (Number(page) - 1) * Number(limit);
+      const skip = (safePage - 1) * safeLimit;
       const requests = await ExpertRequest.find()
         .sort({ createdAt: -1 })
         .skip(skip)
-        .limit(Number(limit))
+        .limit(safeLimit)
         .lean();
       const total = await ExpertRequest.countDocuments();
       return apiSuccess(res, requests, 'Expert requests fetched successfully', 200, {
-        total, page: Number(page), limit: Number(limit)
+        total, page: safePage, limit: safeLimit
       });
     }
 
     const db = await readLocalDb();
     const requests = db.expertRequests || [];
-    return apiSuccess(res, requests, 'Expert requests fetched (local mode)', 200, {
-      total: requests.length, page: 1, limit: requests.length
+    const total = requests.length;
+    const paginated = requests.slice((safePage - 1) * safeLimit, safePage * safeLimit);
+    return apiSuccess(res, paginated, 'Expert requests fetched (local mode)', 200, {
+      total, page: safePage, limit: safeLimit
     });
   } catch (err) {
     return apiError(res, 'fetch_failed', 'Failed to fetch expert requests.', 500, err?.message);

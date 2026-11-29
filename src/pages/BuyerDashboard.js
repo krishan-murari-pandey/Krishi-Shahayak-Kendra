@@ -12,6 +12,11 @@ const CATEGORY_EMOJIS = {
   Oilseeds: '🫒', 'Cash Crops': '💰', Pulses: '🫘', Other: '📦'
 };
 
+function escapeHtml(str) {
+  if (typeof str !== 'string') return '';
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 export async function renderBuyerDashboard() {
   const user = getCurrentUser();
   if (!user || user.role !== 'buyer') {
@@ -278,41 +283,45 @@ function renderMyOrderCard(order) {
 
 function renderBuyerProductCard(product) {
   const emoji = CATEGORY_EMOJIS[product.category] || '📦';
-  const pid = product._id || product.id;
-  const phone = product.sellerPhone || '';
-  const waPhone = (product.sellerWhatsapp || phone).replace(/\D/g, '');
-  const sellerId = product.sellerId;
+  const pid = escapeHtml(product._id || product.id);
+  const phone = escapeHtml(product.sellerPhone || '');
+  const waPhone = escapeHtml((product.sellerWhatsapp || phone).replace(/\D/g, ''));
+  const sellerId = escapeHtml(product.sellerId || '');
   const isSoldOut = product.isSoldOut;
+  const safeName = escapeHtml(product.name || '');
+  const safeDesc = escapeHtml(product.description || '');
+  const safeSellerName = escapeHtml(product.sellerName || '—');
+  const safeSellerLoc = escapeHtml(product.sellerLocation || t('india') || 'India');
   
   return `
     <div class="product-card ${isSoldOut ? 'sold-out' : ''}">
       <div class="product-image">
-        ${product.image ? `<img src="${product.image}" alt="${product.name}" style="${isSoldOut ? 'opacity:0.5' : ''}">` : `<span style="font-size:2.5rem;${isSoldOut ? 'opacity:0.5' : ''}">${emoji}</span>`}
+        ${product.image ? `<img src="${escapeHtml(product.image)}" alt="${safeName}" style="${isSoldOut ? 'opacity:0.5' : ''}">` : `<span style="font-size:2.5rem;${isSoldOut ? 'opacity:0.5' : ''}">${emoji}</span>`}
         ${isSoldOut ? `<div class="sold-out-overlay">
           <div class="sold-out-badge">❌ Sold Out</div>
         </div>` : ''}
       </div>
       <div class="product-body">
-        <h3 class="product-title">${product.name}</h3>
+        <h3 class="product-title">${safeName}</h3>
         <div class="product-meta">
-          <span class="badge badge-green">${product.category || t('general')}</span>
-          <span class="badge badge-gold">${product.quantity} ${product.unit}</span>
+          <span class="badge badge-green">${escapeHtml(product.category || t('general'))}</span>
+          <span class="badge badge-gold">${escapeHtml(product.quantity || '')} ${escapeHtml(product.unit || '')}</span>
           ${isSoldOut ? `<span class="badge badge-red" style="background:#ff4757;color:white">Sold Out</span>` : ''}
         </div>
-        <div class="product-price">₹${Number(product.price).toLocaleString('en-IN')}<span>/${product.unit}</span></div>
-        ${product.description ? `<p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.75rem;line-height:1.5">${product.description}</p>` : ''}
+        <div class="product-price">₹${Number(product.price || 0).toLocaleString('en-IN')}<span>/${escapeHtml(product.unit || 'unit')}</span></div>
+        ${safeDesc ? `<p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.75rem;line-height:1.5">${safeDesc}</p>` : ''}
         <div class="product-seller-section">
           <div class="product-seller">
-            <div class="product-seller-avatar">${(product.sellerName || '?').charAt(0).toUpperCase()}</div>
+            <div class="product-seller-avatar">${safeSellerName.charAt(0).toUpperCase()}</div>
             <div class="product-seller-info">
               <a href="#" class="seller-name-link" data-seller-id="${sellerId}" style="text-decoration:none;color:inherit;cursor:pointer">
-                <div class="product-seller-name">${product.sellerName || '—'}</div>
+                <div class="product-seller-name">${safeSellerName}</div>
               </a>
-              <div class="product-seller-loc">${product.sellerLocation || t('india')}</div>
+              <div class="product-seller-loc">${safeSellerLoc}</div>
             </div>
           </div>
           <div class="product-seller-contact">
-            ${waPhone ? `<button class="contact-icon-btn contact-wa-icon" data-phone="${waPhone}" data-crop="${product.name}" title="WhatsApp करें" ${isSoldOut ? 'disabled' : ''}>
+            ${waPhone ? `<button class="contact-icon-btn contact-wa-icon" data-phone="${waPhone}" data-crop="${safeName}" title="WhatsApp करें" ${isSoldOut ? 'disabled' : ''}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.67-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.076 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421-7.403h-.004c-1.052 0-2.082.356-2.906.999l-.208.13-2.155-.564.575 2.035-.132.213c-.697.848-1.065 1.829-1.065 2.848 0 2.837 2.31 5.146 5.154 5.146h.004c1.41 0 2.734-.545 3.731-1.533.997-.988 1.549-2.305 1.549-3.614 0-2.837-2.31-5.146-5.154-5.146M22 12c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2s10 4.477 10 10z"/>
               </svg>
@@ -326,10 +335,10 @@ function renderBuyerProductCard(product) {
         </div>
         <div class="product-actions" style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-wrap:wrap">
           <button class="btn btn-primary btn-sm buy-now-btn" data-id="${pid}" style="flex:1" ${isSoldOut ? 'disabled' : ''}>🛒 ${isSoldOut ? 'Sold Out' : (t('buyNow') || 'Buy Now')}</button>
-          ${!isSoldOut && sellerId ? `<button class="btn btn-outline btn-sm wa-btn" data-seller-id="${sellerId}" data-phone="${waPhone}" data-crop="${product.name}">👤 ${t('viewProfile') || 'Profile'}</button>` : (sellerId && !isSoldOut ? '' : '')}
+          ${!isSoldOut && sellerId ? `<button class="btn btn-outline btn-sm wa-btn" data-seller-id="${sellerId}" data-phone="${waPhone}" data-crop="${safeName}">👤 ${t('viewProfile') || 'Profile'}</button>` : ''}
         </div>
         ${isSoldOut ? `<p style="font-size:0.75rem;color:#ff4757;margin-top:0.5rem;font-weight:600">⚠️ यह प्रोडक्ट अभी उपलब्ध नहीं है</p>` : ''}
-        ${product.availableDate && !isSoldOut ? `<p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.5rem">${t('available')}: ${product.availableDate}</p>` : ''}
+        ${product.availableDate && !isSoldOut ? `<p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.5rem">${t('available')}: ${escapeHtml(product.availableDate)}</p>` : ''}
       </div>
     </div>
   `;

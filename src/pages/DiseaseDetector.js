@@ -7,7 +7,7 @@ import { renderNavbar } from '../components/Navbar.js';
 import { getCurrentUser } from '../store.js';
 import { detectDisease } from '../api/gemini.js';
 import { showToast } from '../components/Toast.js';
-import { compressImage } from '../utils/image.js';
+import { compressImage, validatePlantLeafStructure } from '../utils/image.js';
 
 export function renderDiseaseDetectorPage() {
   const user = getCurrentUser();
@@ -26,8 +26,10 @@ export function renderDiseaseDetectorPage() {
 
   let imageBase64 = null;
   let imageMime = 'image/jpeg';
+  let isLeafValid = null;
   let result = null;
   let loading = false;
+  let apiKeyNeeded = false;
   let cameraOpen = false;
   let cameraStream = null;
 
@@ -49,7 +51,13 @@ export function renderDiseaseDetectorPage() {
 
             <div class="upload-zone" id="disease-upload-zone">
               ${imageBase64
-                ? `<img src="${imageBase64}" class="upload-preview" style="max-height:220px;margin:0 auto;display:block" />`
+                ? `<img src="${imageBase64}" class="upload-preview" style="max-height:220px;margin:0 auto;display:block" />
+                   ${isLeafValid === false
+                     ? `<div style="background:#fee2e2;color:#991b1b;border:1px solid #f87171;padding:0.4rem 0.75rem;border-radius:6px;font-size:0.8rem;margin-top:0.75rem;font-weight:600;text-align:center">❌ ${t('noPlantDetectedTitle') || 'Not a Leaf or Plant Image'}</div>`
+                     : isLeafValid === true
+                       ? `<div style="background:#dcfce7;color:#166534;border:1px solid #86efac;padding:0.4rem 0.75rem;border-radius:6px;font-size:0.8rem;margin-top:0.75rem;font-weight:600;text-align:center">🌿 Leaf / Crop Structure Verified</div>`
+                       : ''
+                   }`
                 : `<div class="upload-icon">IMG</div>
                    <p>${t('dragDrop')}</p>
                    <p style="font-size:0.8rem;color:var(--text-muted)">${t('uploadAffectedCropPhoto')}</p>`
@@ -62,8 +70,8 @@ export function renderDiseaseDetectorPage() {
               <button class="btn btn-ghost w-full" id="upload-btn">${t('uploadPhoto')}</button>
             </div>
 
-            <button class="btn btn-danger btn-lg w-full" style="margin-top:1rem" id="detect-btn" ${!imageBase64 ? 'disabled' : ''}>
-              ${t('analyzeDisease')}
+            <button class="btn btn-danger btn-lg w-full" style="margin-top:1rem" id="detect-btn" ${!imageBase64 || isLeafValid === false ? 'disabled' : ''}>
+              ${isLeafValid === false ? '⚠️ ' + (t('noPlantDetectedTitle') || 'Invalid Image (Not a Leaf)') : t('analyzeDisease')}
             </button>
 
             ${imageBase64 ? `
@@ -75,7 +83,7 @@ export function renderDiseaseDetectorPage() {
 
           <div class="ai-result-card">
             <h2>${t('diseaseResult')}</h2>
-            ${loading ? renderLoading() : result ? renderDiseaseResult(result) : renderPlaceholder()}
+            ${loading ? renderLoading() : result ? renderDiseaseResult(result) : apiKeyNeeded ? renderApiKeyNotice() : renderPlaceholder()}
           </div>
         </div>
       </div>
@@ -108,18 +116,28 @@ export function renderDiseaseDetectorPage() {
     page.querySelector('#upload-btn')?.addEventListener('click', () => input?.click());
     page.querySelector('#clear-btn')?.addEventListener('click', () => {
       imageBase64 = null;
+      isLeafValid = null;
       result = null;
+      apiKeyNeeded = false;
       render();
     });
 
     page.querySelector('#detect-btn')?.addEventListener('click', async () => {
-      if (!imageBase64) return;
+      if (!imageBase64 || isLeafValid === false) return;
       loading = true;
       result = null;
+      apiKeyNeeded = false;
       render();
+
       const base64 = imageBase64.split(',')[1];
-      result = await detectDisease(base64, imageMime, getCurrentLang());
+      const res = await detectDisease(base64, imageMime, getCurrentLang(), { isPlant: true });
       loading = false;
+      if (!res || res?.apiKeyNeeded) {
+        apiKeyNeeded = true;
+        result = null;
+      } else {
+        result = res;
+      }
       render();
     });
 
@@ -150,10 +168,52 @@ export function renderDiseaseDetectorPage() {
     `;
   }
 
+  function renderApiKeyNotice() {
+    const isHi = getCurrentLang() === 'hi';
+    return `
+      <div class="result-placeholder" style="border: 1px dashed var(--accent); padding: 2rem 1.25rem; border-radius: 12px; text-align: center">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem">🔑</div>
+        <h3 style="margin-bottom: 0.5rem; font-size: 1.15rem">${isHi ? 'लाइव AI API Key आवश्यक' : 'Live Gemini AI Key Required'}</h3>
+        <p style="color: var(--text-secondary); max-width: 440px; margin: 0 auto 1.5rem auto; font-size: 0.9rem; line-height: 1.5">
+          ${isHi ? 'सटीक रियल-टाइम फसल रोग निदान प्राप्त करने के लिए सेटिंग्स में अपनी Google Gemini API Key दर्ज करें।' : 'To generate live real-time disease diagnosis, please configure your Google Gemini API key in Settings.'}
+        </p>
+        <a href="#/settings" class="btn btn-primary btn-sm" style="display: inline-block">⚙️ ${isHi ? 'सेटिंग्स में जाएं' : 'Go to Settings'}</a>
+      </div>
+    `;
+  }
+
   function renderDiseaseResult(r) {
+    if (r.isPlant === false) {
+      return `
+        <div class="animate-up">
+          <div class="disease-banner" style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#d97706">
+            <span class="d-icon" style="background:#f59e0b;color:#fff">⚠️</span>
+            <div>
+              <h3 style="color:#d97706;margin:0 0 0.25rem 0">${t('noPlantDetectedTitle') || 'No Plant or Leaf Structure Detected'}</h3>
+              <p style="margin:0;font-size:0.9rem;color:var(--text-secondary);line-height:1.4">
+                ${r.description || t('noPlantDetectedDesc') || 'The uploaded photo does not appear to contain a crop plant or leaf structure. Please upload a clear photo of an agricultural plant, leaf, or farm produce.'}
+              </p>
+            </div>
+          </div>
+
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.25rem;margin-top:1.25rem">
+            <h4 style="font-size:0.85rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin:0 0 0.75rem 0">
+              📷 ${t('photoGuidelines') || 'Photo Guidelines'}
+            </h4>
+            <ul style="margin:0;padding-left:1.2rem;font-size:0.875rem;color:var(--text-secondary);line-height:1.7">
+              <li>${t('photoGuideline1') || 'Upload a clear, focused photo of a crop plant or leaf.'}</li>
+              <li>${t('photoGuideline2') || 'Ensure the leaf or affected plant part is clearly visible.'}</li>
+              <li>${t('photoGuideline3') || 'Avoid photos of non-agricultural objects, people, artwork, or animals.'}</li>
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
     const sev = (r.severity || 'none').toLowerCase();
     const urg = (r.urgency || 'none').toLowerCase();
     const isHealthy = r.healthy === true || sev === 'none';
+    const isHi = getCurrentLang() === 'hi';
     return `
       <div class="animate-up">
         <div class="disease-banner ${isHealthy ? 'healthy' : 'infected'}">
@@ -240,7 +300,7 @@ export function renderDiseaseDetectorPage() {
     render();
   }
 
-  function capturePhoto() {
+  async function capturePhoto() {
     const video = page.querySelector('#camera-video');
     const canvas = page.querySelector('#camera-canvas');
     if (!video || !canvas) return;
@@ -250,14 +310,78 @@ export function renderDiseaseDetectorPage() {
     imageBase64 = canvas.toDataURL('image/jpeg');
     imageMime = 'image/jpeg';
     closeCamera();
+
+    apiKeyNeeded = false;
+    loading = true;
+    render();
+
+    const check = await validatePlantLeafStructure(imageBase64);
+    isLeafValid = check.isPlant;
+
+    if (!check.isPlant) {
+      result = {
+        isPlant: false,
+        healthy: false,
+        cropDetected: '',
+        disease: t('noPlantDetectedTitle') || 'No Plant or Leaf Structure Detected',
+        severity: 'None',
+        affectedPart: '—',
+        confidence: 0,
+        description: t('noPlantDetectedDesc') || 'The uploaded photo does not appear to contain a crop plant or leaf structure. Please upload a clear photo of an agricultural plant, leaf, or farm produce.',
+        treatment: [],
+        prevention: [
+          t('photoGuideline1') || 'Upload a clear, focused photo of a crop plant or leaf.',
+          t('photoGuideline2') || 'Ensure the leaf or affected plant part is clearly visible.',
+          t('photoGuideline3') || 'Avoid photos of non-agricultural objects, people, artwork, or animals.'
+        ],
+        urgency: 'None'
+      };
+      showToast('⚠️ अमान्य तस्वीर: यह पौधा या पत्ती नहीं है (Not a leaf photo)', 'error');
+    } else {
+      result = null;
+      showToast('🌿 पत्ती/पौधा पहचाना गया (Leaf verified)', 'success');
+    }
+
+    loading = false;
+    render();
   }
 
   async function processImage(file) {
     imageMime = 'image/jpeg';
     loading = true;
+    result = null;
+    apiKeyNeeded = false;
+    isLeafValid = null;
     render();
+
     try {
       imageBase64 = await compressImage(file, { maxWidth: 800, maxHeight: 800, quality: 0.75 });
+      const check = await validatePlantLeafStructure(imageBase64);
+      isLeafValid = check.isPlant;
+
+      if (!check.isPlant) {
+        result = {
+          isPlant: false,
+          healthy: false,
+          cropDetected: '',
+          disease: t('noPlantDetectedTitle') || 'No Plant or Leaf Structure Detected',
+          severity: 'None',
+          affectedPart: '—',
+          confidence: 0,
+          description: t('noPlantDetectedDesc') || 'The uploaded photo does not appear to contain a crop plant or leaf structure. Please upload a clear photo of an agricultural plant, leaf, or farm produce.',
+          treatment: [],
+          prevention: [
+            t('photoGuideline1') || 'Upload a clear, focused photo of a crop plant or leaf.',
+            t('photoGuideline2') || 'Ensure the leaf or affected plant part is clearly visible.',
+            t('photoGuideline3') || 'Avoid photos of non-agricultural objects, people, artwork, or animals.'
+          ],
+          urgency: 'None'
+        };
+        showToast('⚠️ अमान्य तस्वीर: यह पौधा या पत्ती नहीं है (Not a leaf photo)', 'error');
+      } else {
+        result = null;
+        showToast('🌿 पत्ती/पौधा पहचाना गया (Leaf verified)', 'success');
+      }
     } catch (e) {
       console.error(e);
       showToast(t('imageCompressionFailed') || 'Failed to process image', 'error');

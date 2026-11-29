@@ -352,3 +352,42 @@
   .example-btn { font-size: 0.75rem; }
   .chat-bubble { max-width: 92%; }
 }
+
+/* ============================================================
+   🌙 Night Mode Voice Assistant Overrides
+   ============================================================ */
+
+body.night-mode .chat-bubble.bot {
+  background: rgba(12, 24, 48, 0.9) !important;
+  border-color: rgba(74, 144, 226, 0.25) !important;
+  color: var(--text-primary) !important;
+}
+
+body.night-mode .bot-expert-tip {
+  color: #74b0f2 !important;
+  background: rgba(74, 144, 226, 0.15) !important;
+  border-left-color: #4a90e2 !important;
+}
+
+body.night-mode .voice-examples {
+  background: rgba(8, 15, 32, 0.4) !important;
+  border-top-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .example-btn {
+  background: rgba(8, 15, 32, 0.6) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+  color: var(--text-secondary) !important;
+}
+
+body.night-mode .example-btn:hover {
+  background: rgba(74, 144, 226, 0.15) !important;
+  color: var(--text-primary) !important;
+}
+
+body.night-mode .voice-text-input:focus {
+  background: #040812 !important;
+  color: var(--text-primary) !important;
+  border-color: var(--green-600) !important;
+}
+

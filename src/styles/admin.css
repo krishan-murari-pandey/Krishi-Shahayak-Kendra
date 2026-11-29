@@ -419,3 +419,52 @@
   .admin-stats-grid,
   .admin-stats-loading { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ============================================================
+   🌙 Night Mode Admin Dashboard Overrides
+   ============================================================ */
+
+body.night-mode .admin-badge {
+  background: rgba(74, 144, 226, 0.18) !important;
+  color: #74b0f2 !important;
+  border-color: rgba(74, 144, 226, 0.35) !important;
+}
+
+body.night-mode .admin-chart-card,
+body.night-mode .admin-highlight-card,
+body.night-mode .expert-req-card {
+  background: rgba(8, 15, 32, 0.78) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
+}
+
+body.night-mode .admin-pending-card {
+  background: rgba(224, 157, 59, 0.1) !important;
+  border-color: rgba(224, 157, 59, 0.3) !important;
+}
+
+body.night-mode .pending-count {
+  color: var(--amber-400) !important;
+}
+
+body.night-mode .admin-donut-chart {
+  background: radial-gradient(circle at center, rgba(8, 15, 32, 0.95) 0 44%, transparent 45%), conic-gradient(#4a90e2 0 310deg, rgba(224, 157, 59, 0.3) 310deg 360deg) !important;
+}
+
+body.night-mode .farmers-table tr:hover td {
+  background: rgba(74, 144, 226, 0.08) !important;
+}
+
+body.night-mode .urgent-badge {
+  background: rgba(239, 68, 68, 0.18) !important;
+  color: #f87171 !important;
+}
+
+body.night-mode .state-count {
+  background: rgba(74, 144, 226, 0.18) !important;
+  color: #6db0ff !important;
+}
+
+body.night-mode .revenue-cell {
+  color: #6db0ff !important;
+}
+

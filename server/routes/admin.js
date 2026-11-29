@@ -48,6 +48,8 @@ router.get('/stats', requireAuth(['admin']), async (req, res) => {
 // GET /api/admin/farmers - Admin panel farmers directory
 router.get('/farmers', requireAuth(['admin']), async (req, res) => {
   const { state, district, page = 1, limit = 50 } = req.query;
+  const safePage = Math.max(1, Math.floor(Number(page)) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit)) || 50));
   try {
     if (mongoAvailable()) {
       const filter = {};
@@ -57,13 +59,13 @@ router.get('/farmers', requireAuth(['admin']), async (req, res) => {
       const farmers = await User.find({ role: 'seller', ...filter })
         .select('-password')
         .sort({ createdAt: -1 })
-        .skip((Number(page) - 1) * Number(limit))
-        .limit(Number(limit))
+        .skip((safePage - 1) * safeLimit)
+        .limit(safeLimit)
         .lean();
 
       const total = await User.countDocuments({ role: 'seller', ...filter });
       return apiSuccess(res, farmers, 'Farmers fetched successfully', 200, {
-        total, page: Number(page), limit: Number(limit)
+        total, page: safePage, limit: safeLimit
       });
     }
 
@@ -77,10 +79,10 @@ router.get('/farmers', requireAuth(['admin']), async (req, res) => {
     if (district) farmers = farmers.filter(f => f.district === district);
 
     const total = farmers.length;
-    const paginated = farmers.slice((Number(page) - 1) * Number(limit), Number(page) * Number(limit));
+    const paginated = farmers.slice((safePage - 1) * safeLimit, safePage * safeLimit);
 
     return apiSuccess(res, paginated, 'Farmers fetched (local mode)', 200, {
-      total, page: Number(page), limit: Number(limit)
+      total, page: safePage, limit: safeLimit
     });
   } catch (err) {
     return apiError(res, 'fetch_failed', 'Failed to fetch farmers.', 500, err?.message);

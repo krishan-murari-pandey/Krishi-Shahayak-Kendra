@@ -61,8 +61,17 @@ export async function readLocalDb() {
 }
 
 export async function writeLocalDb(db) {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(LOCAL_DB_FILE, JSON.stringify(db, null, 2));
+  try {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.writeFile(LOCAL_DB_FILE, JSON.stringify(db, null, 2));
+  } catch (error) {
+    console.warn('[local-db] Write operation skipped or failed (read-only filesystem?):', error?.message || error);
+  }
+}
+
+export function escapeHtml(str) {
+  if (typeof str !== 'string') return '';
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 // ============================================================
@@ -346,14 +355,14 @@ export function normalizeKindwiseDiseaseResponse(raw, lang = 'en', provider = 'k
 
   if (noPlantDetected) {
     return {
-      provider, lang, cropDetected: '', healthy: true, disease: 'None', severity: 'None', affectedPart: '—',
-      confidence: probabilityToPercent(raw?.result?.is_plant?.probability),
-      description: 'The uploaded image does not appear to contain a clear plant or crop area. Please upload a close-up photo of the affected leaves, stem, or fruit.',
+      provider, lang, isPlant: false, cropDetected: '', healthy: false, disease: 'Not a Plant or Leaf', severity: 'None', affectedPart: '—',
+      confidence: 0,
+      description: 'The uploaded image does not appear to contain a crop plant or leaf structure. Please upload a clear photo of an agricultural plant, leaf, or farm produce.',
       treatment: [],
       prevention: [
-        'Take a close-up photo of the affected crop part in good daylight.',
-        'Avoid blurry, distant, or collage-style images.',
-        'Capture one plant issue per image for better disease detection.'
+        'Upload a clear, focused photo of a crop plant or leaf.',
+        'Ensure the leaf or affected plant part is clearly visible.',
+        'Avoid non-agricultural objects, artwork, or animals.'
       ],
       urgency: 'None'
     };
@@ -678,7 +687,9 @@ export function sanitizeUserId(userId) {
 }
 
 export function isValidGeminiKey(key) {
-  return typeof key === 'string' && key.startsWith('AIza') && key.length >= 30;
+  if (typeof key !== 'string') return false;
+  const trimmed = key.trim();
+  return (trimmed.startsWith('AIza') || trimmed.startsWith('AQ.')) && trimmed.length >= 25;
 }
 
 function getEncryptionKey() {
@@ -728,10 +739,21 @@ export async function resolveGeminiKey(userId) {
   return '';
 }
 
+export function stripBase64Prefix(str) {
+  if (!str || typeof str !== 'string') return '';
+  return str.replace(/^data:[^;]+;base64,/, '').trim();
+}
+
 export async function callGemini({ apiKey, prompt, imageBase64 = null, mimeType = 'image/jpeg' }) {
   const parts = [];
   if (imageBase64) {
-    parts.push({ inline_data: { mime_type: mimeType, data: imageBase64 } });
+    const rawData = stripBase64Prefix(imageBase64);
+    parts.push({
+      inlineData: {
+        mimeType: mimeType || 'image/jpeg',
+        data: rawData
+      }
+    });
   }
   parts.push({ text: prompt });
   const body = {
@@ -740,16 +762,49 @@ export async function callGemini({ apiKey, prompt, imageBase64 = null, mimeType 
   };
 
   const defaultModel = imageBase64 ? VISION_MODEL : TEXT_MODEL;
-  const modelsToTry = Array.from(new Set([defaultModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']));
+  const modelsToTry = Array.from(new Set([
+    'gemini-flash-latest',
+    defaultModel,
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+    'gemini-1.5-flash'
+  ]));
 
   let lastError = null;
   for (const model of modelsToTry) {
     try {
-      const res = await fetch(`${GEMINI_BASE}/${model}:generateContent?key=${apiKey}`, {
+      const isAqKey = apiKey.startsWith('AQ.');
+      const url = isAqKey
+        ? `${GEMINI_BASE}/${model}:generateContent`
+        : `${GEMINI_BASE}/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (isAqKey) {
+        headers['x-goog-api-key'] = apiKey;
+      }
+
+      let res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
+        headers,
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(30000)
       });
+
+      if (!res.ok && (res.status === 400 || res.status === 401 || res.status === 403)) {
+        const altUrl = isAqKey
+          ? `${GEMINI_BASE}/${model}:generateContent?key=${encodeURIComponent(apiKey)}`
+          : `${GEMINI_BASE}/${model}:generateContent`;
+        const altHeaders = { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey };
+        const retryRes = await fetch(altUrl, {
+          method: 'POST',
+          headers: altHeaders,
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(30000)
+        });
+        if (retryRes.ok) {
+          res = retryRes;
+        }
+      }
 
       if (res.ok) {
         const data = await res.json();
@@ -758,7 +813,6 @@ export async function callGemini({ apiKey, prompt, imageBase64 = null, mimeType 
 
       const message = await res.text();
       lastError = new Error(`gemini_error_${res.status}:${message}`);
-      // If error is 404 (model not found), try next candidate model
       if (res.status !== 404) {
         break;
       }
@@ -899,12 +953,34 @@ Include 3-5 most suitable crop recommendations based on all parameters provided.
 }
 
 export function buildDiseasePrompt(languageName) {
-  return `You are a plant pathologist specializing in Indian crops. Analyze this crop image for diseases.
-Respond in ${languageName}.
+  return `You are an expert plant pathologist and agricultural botanist specializing in Indian crops.
 
-Give a JSON response:
+CRITICAL INSTRUCTION:
+First, inspect the uploaded image carefully. Determine whether this image strictly contains an agricultural crop, plant, leaf, stem, fruit, or farm produce.
+If the image does NOT contain a plant or leaf structure (for example, if it is a human, cartoon, animal, vehicle, artwork, poster, building, room, screen, or non-plant object):
+You MUST set "isPlant": false and respond ONLY with this JSON:
 {
-  "cropDetected": "<crop name>",
+  "isPlant": false,
+  "cropDetected": "",
+  "healthy": false,
+  "disease": "Not a Plant or Leaf",
+  "severity": "None",
+  "affectedPart": "—",
+  "confidence": 0,
+  "description": "The uploaded photo does not contain a crop plant or leaf structure. Please upload a clear photo of an agricultural plant, leaf, or farm produce.",
+  "treatment": [],
+  "prevention": [
+    "Upload a clear, focused photo of a crop plant or leaf.",
+    "Ensure the leaf or affected plant part is clearly visible.",
+    "Avoid non-agricultural objects, artwork, or animals."
+  ],
+  "urgency": "None"
+}
+
+If the image IS a real plant, crop, or leaf structure, analyze it for visible diseases and respond in ${languageName}:
+{
+  "isPlant": true,
+  "cropDetected": "<crop name in chosen language>",
   "healthy": true|false,
   "disease": "<disease name or 'None'>",
   "severity": "None"|"Mild"|"Moderate"|"Severe",

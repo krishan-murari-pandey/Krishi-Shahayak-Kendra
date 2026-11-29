@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import mongoose from 'mongoose';
 import { mongoAvailable } from '../config/db.js';
+import { requireAuth } from '../middlewares/auth.js';
 import { GOV_SCHEMES, SCHEME_CATEGORIES } from '../data/govSchemes.js';
 import {
   apiSuccess, apiError, getLanguageName, resolveGeminiKey,
@@ -36,14 +37,25 @@ router.get('/health', (_req, res) => {
 
 // GET /api/settings/gemini-key-status - query status of Gemini API keys for a user
 router.get('/settings/gemini-key-status', async (req, res) => {
-  const userId = sanitizeUserId(req.query.userId);
-  if (!userId) return apiError(res, 'invalid_user_id', 'Valid User ID is required.', 400);
+  let userId = sanitizeUserId(req.query.userId);
+  const authHeader = req.headers['authorization'] || '';
+  if (!userId && authHeader.startsWith('Bearer ')) {
+    try {
+      const { JWT_SECRET } = await import('../config/index.js');
+      const jwt = (await import('jsonwebtoken')).default;
+      const decoded = jwt.verify(authHeader.slice(7), JWT_SECRET);
+      userId = sanitizeUserId(decoded?.id || decoded?.email);
+    } catch {}
+  }
 
   try {
-    const store = await fs.readFile(KEYS_FILE, 'utf8').then(JSON.parse).catch(() => ({}));
-    const cipher = store?.[userId]?.ciphertext;
-    const decrypted = cipher ? decryptText(cipher) : '';
-    const hasStoredKey = isValidGeminiKey(decrypted);
+    let hasStoredKey = false;
+    if (userId) {
+      const store = await fs.readFile(KEYS_FILE, 'utf8').then(JSON.parse).catch(() => ({}));
+      const cipher = store?.[userId]?.ciphertext;
+      const decrypted = cipher ? decryptText(cipher) : '';
+      hasStoredKey = isValidGeminiKey(decrypted);
+    }
     const usingServerKey = isValidGeminiKey(String(process.env.GEMINI_API_KEY || '').trim());
 
     return res.json({
@@ -58,8 +70,8 @@ router.get('/settings/gemini-key-status', async (req, res) => {
 });
 
 // POST /api/settings/gemini-key - update/encrypt Gemini API key for a user
-router.post('/settings/gemini-key', async (req, res) => {
-  const userId = sanitizeUserId(req.body?.userId);
+router.post('/settings/gemini-key', requireAuth(), async (req, res) => {
+  const userId = sanitizeUserId(req.user?.id || req.user?.email || req.body?.userId);
   const apiKey = String(req.body?.apiKey || '').trim();
 
   if (!userId) return apiError(res, 'invalid_user_id', 'Valid User ID is required.', 400);
@@ -108,6 +120,26 @@ router.post('/predict', async (req, res) => {
       imageBase64 = payload?.imageBase64 || null;
       mimeType = payload?.mimeType || 'image/jpeg';
 
+      if (payload?.isPlant !== true) {
+        return apiSuccess(res, {
+          isPlant: false,
+          healthy: false,
+          cropDetected: '',
+          disease: 'Not a Plant or Leaf',
+          severity: 'None',
+          affectedPart: '—',
+          confidence: 0,
+          description: 'The uploaded image does not appear to contain a crop plant or leaf structure. Please upload a clear photo of an agricultural plant, leaf, or farm produce.',
+          treatment: [],
+          prevention: [
+            'Upload a clear, focused photo of a crop plant or leaf.',
+            'Ensure the leaf or affected plant part is clearly visible.',
+            'Avoid non-agricultural objects, artwork, or animals.'
+          ],
+          urgency: 'None'
+        }, 'Non-plant image identified');
+      }
+
       if (PLANT_DISEASE_API_KEY) {
         try {
           const normalized = await callKindwiseDiseaseApi({
@@ -141,48 +173,12 @@ router.post('/predict', async (req, res) => {
           return apiSuccess(res, parsed, 'AI prediction advisory generated');
         }
       } catch (gemErr) {
-        console.warn('[predict] Gemini model call failed, using advisory fallback:', gemErr?.message);
+        console.warn('[predict] Gemini model call failed:', gemErr?.message);
+        return apiError(res, 'gemini_call_failed', `Real-time Gemini AI call failed: ${gemErr?.message}`, 502);
       }
     }
 
-    // Heuristic fallbacks when Gemini key is not configured or model is temporarily unavailable
-    if (safeTask === 'disease') {
-      const fallbackDisease = {
-        diseaseName: 'Early Leaf Blight / Fungal Spot',
-        confidence: 0.88,
-        description: 'Leaf spot symptoms detected. Commonly caused by high humidity or fungal pathogens.',
-        symptoms: ['Brown circular spots on leaves', 'Mild yellowing near leaf edges'],
-        organicTreatment: ['Spray Neem Oil solution (5ml per litre of water)', 'Ensure proper sunlight and spacing'],
-        chemicalTreatment: ['Apply Copper Oxychloride 50% WP @ 2.5g/L if symptoms worsen'],
-        preventiveMeasures: ['Avoid over-watering leaf foliage', 'Use crop rotation']
-      };
-      const localized = await localizeDiseaseResult(fallbackDisease, lang);
-      return apiSuccess(res, localized, 'Disease advisory generated (fallback mode)');
-    }
-
-    if (safeTask === 'soil') {
-      return apiSuccess(res, {
-        soilHealthScore: 84,
-        nitrogenLevel: 'Medium',
-        phosphorusLevel: 'Optimal',
-        potassiumLevel: 'High',
-        recommendedFertilizers: ['Urea: 45 kg/acre', 'DAP: 30 kg/acre'],
-        suitableCrops: ['Wheat', 'Mustard', 'Gram'],
-        generalAdvice: 'Soil health parameters are balanced. Add farmyard manure to maintain organic carbon.'
-      }, 'Soil advisory generated (fallback mode)');
-    }
-
-    // Default price prediction fallback
-    return apiSuccess(res, {
-      recommendedPrice: 2250,
-      minPrice: 2100,
-      maxPrice: 2400,
-      unit: 'quintal',
-      confidence: 0.90,
-      marketTrend: 'stable',
-      reasoning: 'Price recommendation based on seasonal mandi arrival averages and demand analysis.',
-      advice: 'Sell in batches over the next two weeks to maximize returns.'
-    }, 'Price advisory generated (fallback mode)');
+    return apiError(res, 'api_key_required', 'Real-time AI analysis requires a Google Gemini API key. Please configure your API key in Settings > Gemini API Key.', 422);
   } catch (error) {
     return apiError(res, 'gemini_request_failed', 'AI Advisory prediction failed.', 502, error?.message);
   }
@@ -201,28 +197,7 @@ router.post('/product-price-advisory', async (req, res) => {
       return apiSuccess(res, suggestion, 'Live market price suggestion fetched');
     }
 
-    // Generate fallback price suggestion
-    const numPrice = Number(enteredPrice) || 2200;
-    const fallbackSuggestion = {
-      commodityMatched: String(productName).trim(),
-      requestedCommodity: String(productName).trim(),
-      unitBasis: unit || 'quintal',
-      suggestedUnit: unit || 'quintal',
-      latestArrivalDate: new Date().toISOString().split('T')[0],
-      minPrice: Math.round(numPrice * 0.9),
-      maxPrice: Math.round(numPrice * 1.15),
-      modalPrice: Math.round(numPrice * 1.02),
-      minPricePerQuintal: 2000,
-      maxPricePerQuintal: 2500,
-      modalPricePerQuintal: 2250,
-      enteredPrice: numPrice,
-      comparison: { status: 'fair', label: 'Fair Market Price', deviationPercent: 0 },
-      sampleMarkets: [{ market: location || 'Regional Mandi', district: '', state: '', variety: 'Standard', grade: 'FAQ', modalPricePerQuintal: 2250 }],
-      sourceCount: 1,
-      sourceNote: 'Krishi Sahayak Kendra Market Price Estimation'
-    };
-
-    return apiSuccess(res, fallbackSuggestion, 'Market price suggestion estimated');
+    return apiError(res, 'no_live_price_data', 'Live Agmarknet mandi data for this commodity is currently unavailable.', 404);
   } catch (error) {
     return apiError(res, 'price_advisory_failed', 'Failed to retrieve price suggestions.', 502, error?.message);
   }
@@ -261,27 +236,7 @@ router.all('/market-snapshot', async (req, res) => {
       }
     }
 
-    // Static fallback snapshot
-    const fallbackSnapshot = {
-      title: 'Mandi Market Snapshot',
-      marketRegion: region,
-      updatedAt: new Date().toISOString(),
-      summary: `Current mandi modal price estimates for major crops in ${region}.`,
-      items: [
-        { crop: 'Wheat (गेहूं)', pricePerQuintal: 2275, trend: 'up' },
-        { crop: 'Paddy / Rice (धान)', pricePerQuintal: 2185, trend: 'stable' },
-        { crop: 'Mustard (सरसों)', pricePerQuintal: 5450, trend: 'down' },
-        { crop: 'Onion (प्याज)', pricePerQuintal: 1950, trend: 'up' },
-        { crop: 'Potato (आलू)', pricePerQuintal: 1420, trend: 'stable' }
-      ],
-      highlights: [
-        'Wheat prices remain firm backed by steady market demand.',
-        'Mustard arrivals increasing across major Mandis.'
-      ],
-      sourceNote: 'Krishi Sahayak Kendra Mandi Analytics'
-    };
-
-    return apiSuccess(res, fallbackSnapshot, 'Market snapshot data retrieved');
+    return apiError(res, 'live_data_unavailable', 'Live Mandi market rates are currently unavailable. Configure your Gemini API key in Settings or try again later.', 503);
   } catch (error) {
     return apiError(res, 'market_snapshot_failed', 'Failed to retrieve snapshot.', 502, error?.message);
   }
@@ -352,21 +307,12 @@ Keep answer concise and farmer-friendly. Use simple words.`;
           return apiSuccess(res, parsed, 'Chatbot query answered successfully');
         }
       } catch (gemErr) {
-        console.warn('[voice/query] Gemini query call failed, using assistant fallback:', gemErr?.message);
+        console.warn('[voice/query] Gemini query call failed:', gemErr?.message);
+        return apiError(res, 'gemini_call_failed', `Real-time Gemini AI query failed: ${gemErr?.message}`, 502);
       }
     }
 
-    // Default assistant response fallback
-    return apiSuccess(res, {
-      answer: `Thank you for asking: "${query}". For best results, ensure proper field irrigation, balanced fertilizer application, and periodic crop health monitoring.`,
-      keyPoints: [
-        'Maintain appropriate soil moisture and drainage',
-        'Follow recommended NPK fertilizer dosages for your crop',
-        'Inspect leaves weekly for early signs of pests or disease'
-      ],
-      whenToCallExpert: 'Consult an agricultural expert if crop leaves show rapid yellowing or over 10% pest damage.',
-      relatedTopics: ['Crop Care Advice', 'Soil & Nutrient Management', 'Government Subsidies']
-    }, 'Chatbot query answered (fallback mode)');
+    return apiError(res, 'api_key_required', 'Real-time AI Assistant query requires an active Gemini API key.', 422);
   } catch (err) {
     return apiError(res, 'voice_query_failed', 'Failed to answer query.', 502, err?.message);
   }

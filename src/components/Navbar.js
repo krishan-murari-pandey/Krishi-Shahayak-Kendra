@@ -16,8 +16,8 @@ const NAV_LINKS = [
   { id: 'nav-link-services', labelKey: 'services', href: '#/#hp-features' },
   { id: 'nav-link-market', labelKey: 'marketplace', href: '#/buyer' },
   { id: 'nav-link-schemes', labelKey: 'schemes', href: '#/schemes' },
-  { id: 'nav-link-knowledge', labelKey: 'knowledge', href: '#/settings' },
-  { id: 'nav-link-weather', labelKey: 'weather', href: '#/buyer' },
+  { id: 'nav-link-knowledge', labelKey: 'knowledge', href: '#/knowledge' },
+  { id: 'nav-link-weather', labelKey: 'weather', href: '#/weather' },
 ];
 
 export function renderNavbar() {

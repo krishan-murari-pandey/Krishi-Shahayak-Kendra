@@ -6,9 +6,10 @@ import { t, getCurrentLang } from '../i18n/index.js';
 import { renderNavbar } from '../components/Navbar.js';
 import { getCurrentUser } from '../store.js';
 import { navigate } from '../router.js';
-import { fetchIotReading } from '../api/iot.js';
+import { fetchIotReading, fetchIotDevices } from '../api/iot.js';
+import { createWeatherWidget } from '../components/WeatherWidget.js';
 
-const DEVICE_ID = 'device-001';
+let activeDeviceId = 'device-001';
 
 export async function renderIotDashboard() {
   const user = getCurrentUser();
@@ -59,19 +60,32 @@ export async function renderIotDashboard() {
         <div class="rec-list" id="rec-list"></div>
       </div>
 
+      <!-- Weather Forecast Section -->
+      <div id="iot-weather-wrapper" style="margin-top:1.5rem"></div>
+
       <!-- Last Updated -->
       <div class="iot-footer">
         <span id="iot-last-updated" class="iot-last-updated"></span>
-        <span class="iot-mock-badge" id="iot-mock-badge" style="display:none">
-          ${lang === 'hi' ? '⚡ डेमो डेटा' : '⚡ Demo Data'}
-        </span>
       </div>
     </div>
   `;
 
+  page.querySelector('#iot-weather-wrapper')?.appendChild(createWeatherWidget());
+
   app.appendChild(page);
 
   let refreshTimer = null;
+
+  async function initDevices() {
+    try {
+      const devices = await fetchIotDevices();
+      if (Array.isArray(devices) && devices.length > 0) {
+        activeDeviceId = devices[0].deviceId || devices[0].id || 'device-001';
+      }
+    } catch {
+      // use default
+    }
+  }
 
   async function loadData(showRefreshAnim = false) {
     const refreshBtn = page.querySelector('#iot-refresh-btn');
@@ -82,7 +96,33 @@ export async function renderIotDashboard() {
     }
 
     try {
-      const { reading, alerts, recommendations, isMock } = await fetchIotReading(DEVICE_ID, lang);
+      const { reading, alerts, recommendations } = await fetchIotReading(activeDeviceId, lang);
+
+      if (!reading) {
+        const statusBadge = page.querySelector('#device-status-badge');
+        const statusLabel = page.querySelector('#device-status-label');
+        if (statusBadge && statusLabel) {
+          statusBadge.className = 'iot-device-badge offline';
+          statusLabel.textContent = lang === 'hi' ? '🔴 नो डेटा / ऑफलाइन' : '🔴 No Live Data / Offline';
+        }
+        const gaugesEl = page.querySelector('#iot-gauges');
+        if (gaugesEl) {
+          gaugesEl.innerHTML = `
+            <div class="empty-state" style="grid-column: 1 / -1; padding: 2.5rem 1rem; text-align: center; background: var(--surface); border: 1px dashed var(--border); border-radius: 12px">
+              <div style="font-size: 2.5rem; margin-bottom: 0.5rem">📡</div>
+              <h3 style="margin-bottom: 0.5rem">${lang === 'hi' ? 'कोई लाइव IoT टेलीमेट्री उपलब्ध नहीं' : 'No Live Telemetry Received'}</h3>
+              <p style="color: var(--text-secondary); max-width: 480px; margin: 0 auto; font-size: 0.9rem">
+                ${lang === 'hi' ? 'आपके पंजीकृत ESP32 सेंसर नोड से कोई लाइव डेटा नहीं मिला है। नोड कनेक्ट करें या ESP32_INTEGRATION.md अनुसार सेंसर चालू करें।' : 'No live readings received from this sensor device yet. Connect your ESP32 hardware node or see ESP32_INTEGRATION.md.'}
+              </p>
+            </div>
+          `;
+        }
+        const alertsEl = page.querySelector('#iot-alerts');
+        if (alertsEl) alertsEl.style.display = 'none';
+        const recSection = page.querySelector('#iot-recommendations');
+        if (recSection) recSection.style.display = 'none';
+        return;
+      }
 
       // Update device status
       const statusBadge = page.querySelector('#device-status-badge');
@@ -131,9 +171,6 @@ export async function renderIotDashboard() {
         lastUpdated.textContent = `${lang === 'hi' ? 'अंतिम अपडेट:' : 'Last updated:'} ${now}`;
       }
 
-      const mockBadge = page.querySelector('#iot-mock-badge');
-      if (mockBadge) mockBadge.style.display = isMock ? 'inline-flex' : 'none';
-
     } catch (err) {
       const gaugesEl = page.querySelector('#iot-gauges');
       if (gaugesEl) {
@@ -146,6 +183,7 @@ export async function renderIotDashboard() {
   page.querySelector('#iot-refresh-btn')?.addEventListener('click', () => loadData(true));
 
   // Initial load
+  await initDevices();
   await loadData();
 
   // Auto-refresh every 30 seconds

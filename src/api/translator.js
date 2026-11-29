@@ -96,8 +96,10 @@ function cacheTranslation(text, targetLang, translatedText) {
   saveCache();
 }
 
+import { getApiBaseUrl } from '../store.js';
+
 async function translateViaBackend(text, targetLanguage) {
-  const response = await fetch('/api/translate', {
+  const response = await fetch(`${getApiBaseUrl()}/api/translate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

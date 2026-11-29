@@ -4,34 +4,8 @@
 import { navigate } from '../router.js';
 import { t } from '../i18n/index.js';
 import { renderNavbar } from '../components/Navbar.js';
-import { getCurrentUser, getAuthHeaders } from '../store.js';
+import { getCurrentUser, getAuthHeaders, getApiBaseUrl } from '../store.js';
 import { showToast } from '../components/Toast.js';
-
-async function fetchKeyStatus(userId) {
-  try {
-    const res = await fetch(`/api/settings/gemini-key-status?userId=${encodeURIComponent(userId)}`, {
-      headers: getAuthHeaders()
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
-
-async function saveGeminiKey(userId, apiKey) {
-  try {
-    const res = await fetch('/api/settings/gemini-key', {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({ userId, apiKey })
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
 
 export function renderSettingsPage() {
   const user = getCurrentUser();
@@ -67,19 +41,23 @@ export function renderSettingsPage() {
         </div>
 
         <div class="card" style="margin-bottom:1.25rem">
-          <h3 style="margin-bottom:0.5rem">${t('apiKeyLabel')}</h3>
-          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">${t('apiKeyStoredSecurely')}</p>
-          <div style="display:flex;gap:0.75rem">
-            <input class="form-input" type="password" id="api-key-input" placeholder="AIza..." value="" style="flex:1" />
-            <button class="btn btn-gold" id="save-key-btn">${t('saveKey')}</button>
-          </div>
-          <div id="key-status" style="font-size:0.82rem;margin-top:0.5rem;display:none;color:var(--green-400)"></div>
-        </div>
-
-        <div class="card" style="margin-bottom:1.25rem">
           <h3 style="margin-bottom:1rem">${t('language')}</h3>
           <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">${t('changeAppLanguage')}</p>
           <button class="btn btn-outline w-full" id="change-lang-btn">${t('changeLanguage')}</button>
+        </div>
+
+        <div class="card" style="margin-bottom:1.25rem">
+          <h3 style="margin-bottom:0.5rem">🔑 AI Advisory API Key</h3>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">
+            Add your personal Google Gemini API key to enable live crop disease analysis, voice assistant, and AI market advisory without quotas.
+          </p>
+          <div id="gemini-key-status-badge" style="font-size:0.85rem;margin-bottom:0.75rem;padding:0.4rem 0.75rem;border-radius:6px;background:var(--bg-card);display:inline-block">
+            Checking status...
+          </div>
+          <div style="display:flex;gap:0.5rem">
+            <input type="password" id="gemini-key-input" class="input" placeholder="AIzaSy... or AQ..." style="flex:1" />
+            <button class="btn btn-primary" id="save-gemini-key-btn">Save Key</button>
+          </div>
         </div>
 
         <div class="card" style="border-color:rgba(239,68,68,0.3)">
@@ -94,54 +72,62 @@ export function renderSettingsPage() {
     navigate(user.role === 'seller' ? '/seller' : '/buyer');
   });
 
-  const statusNode = page.querySelector('#key-status');
-
-  const showStatus = (message, isError = false) => {
-    statusNode.textContent = message;
-    statusNode.style.display = 'block';
-    statusNode.style.color = isError ? 'var(--red-400)' : 'var(--green-400)';
-  };
-
-  page.querySelector('#save-key-btn').addEventListener('click', async () => {
-    const input = page.querySelector('#api-key-input');
-    const key = input.value.trim();
-
-    if (!key) {
-      showStatus(t('enterGeminiKeyFirst'), true);
-      return;
-    }
-
-    const button = page.querySelector('#save-key-btn');
-    button.disabled = true;
-    button.textContent = t('loading');
-
-    const result = await saveGeminiKey(user.email, key);
-    button.disabled = false;
-    button.textContent = t('saveKey');
-
-    if (result?.ok) {
-      input.value = '';
-      showStatus(t('keySavedSecurelyOnBackend'));
-      showToast(t('keySaved'), 'success');
-      return;
-    }
-
-    showStatus(t('couldNotSaveKey'), true);
-    showToast(t('error'), 'error');
-  });
-
-  fetchKeyStatus(user.email).then((status) => {
-    if (!status?.ok) return;
-    if (status.hasStoredKey) {
-      showStatus(t('usingStoredBackendKey'));
-      return;
-    }
-    if (status.usingServerKey) {
-      showStatus(t('usingServerGeminiKey'));
-    }
-  });
-
   page.querySelector('#change-lang-btn').addEventListener('click', () => navigate('/language'));
+
+  // Gemini API key status and save handlers
+  const statusBadge = page.querySelector('#gemini-key-status-badge');
+  const keyInput = page.querySelector('#gemini-key-input');
+  const saveKeyBtn = page.querySelector('#save-gemini-key-btn');
+
+  async function checkKeyStatus() {
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/settings/gemini-key-status`, { headers: getAuthHeaders() });
+      const json = await res.json();
+      if (json.hasStoredKey) {
+        statusBadge.textContent = '🟢 User API Key Active (Encrypted)';
+        statusBadge.style.color = 'var(--green-500)';
+      } else if (json.usingServerKey) {
+        statusBadge.textContent = '🟢 Live Gemini Key Configured & Active';
+        statusBadge.style.color = 'var(--green-500)';
+      } else {
+        statusBadge.textContent = '🔴 No API Key Configured (Live API Key Required)';
+        statusBadge.style.color = 'var(--red-400)';
+      }
+    } catch {
+      statusBadge.textContent = '⚠️ Could not verify key status';
+    }
+  }
+  checkKeyStatus();
+
+  saveKeyBtn?.addEventListener('click', async () => {
+    const key = keyInput.value.trim();
+    if ((!key.startsWith('AIza') && !key.startsWith('AQ.')) || key.length < 25) {
+      showToast('Please enter a valid Google Gemini API Key (starts with AIza or AQ...)', 'error');
+      return;
+    }
+    try {
+      saveKeyBtn.disabled = true;
+      saveKeyBtn.textContent = 'Saving...';
+      const res = await fetch(`${getApiBaseUrl()}/api/settings/gemini-key`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ apiKey: key })
+      });
+      const json = await res.json();
+      if (json.ok || json.saved) {
+        showToast('Gemini API key encrypted and saved securely!', 'success');
+        keyInput.value = '';
+        checkKeyStatus();
+      } else {
+        showToast(json.message || 'Failed to save key', 'error');
+      }
+    } catch (err) {
+      showToast('Network error saving API key', 'error');
+    } finally {
+      saveKeyBtn.disabled = false;
+      saveKeyBtn.textContent = 'Save Key';
+    }
+  });
 
   page.querySelector('#clear-data-btn').addEventListener('click', () => {
     if (confirm(t('confirmClearAllData'))) {
@@ -153,3 +139,4 @@ export function renderSettingsPage() {
 
   app.appendChild(page);
 }
+

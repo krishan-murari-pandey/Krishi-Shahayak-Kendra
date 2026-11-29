@@ -12,6 +12,11 @@ const CATEGORY_EMOJIS = {
   Oilseeds: '🫒', 'Cash Crops': '💰', Pulses: '🫘', Other: '📦'
 };
 
+function escapeHtml(str) {
+  if (typeof str !== 'string') return '';
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 export async function renderSellerProfile(params) {
   const user = getCurrentUser();
   if (!user) {
@@ -78,6 +83,9 @@ export async function renderSellerProfile(params) {
     });
 
     const waPhone = (sellerInfo.whatsapp || sellerInfo.phone).replace(/\D/g, '');
+    const safeSellerName = escapeHtml(sellerInfo.name || 'Seller');
+    const safeSellerLoc = escapeHtml(sellerInfo.location || t('india'));
+    const safeSellerPhone = escapeHtml(sellerInfo.phone || '');
 
     page.innerHTML = `
       <div class="container">
@@ -86,34 +94,34 @@ export async function renderSellerProfile(params) {
         <div class="seller-profile-card" style="background:var(--surface);border-radius:1rem;padding:1.5rem;margin-bottom:2rem;border:1px solid var(--border)">
           <div style="display:flex;gap:1.5rem;align-items:flex-start">
             <div style="width:80px;height:80px;background:var(--accent);border-radius:999px;display:flex;align-items:center;justify-content:center;color:white;font-size:2.5rem;font-weight:700;flex-shrink:0">
-              ${(sellerInfo.name || '?').charAt(0).toUpperCase()}
+              ${(safeSellerName || '?').charAt(0).toUpperCase()}
             </div>
             <div style="flex:1">
-              <h1 style="margin:0;font-size:1.5rem;margin-bottom:0.3rem">${sellerInfo.name}</h1>
+              <h1 style="margin:0;font-size:1.5rem;margin-bottom:0.3rem">${safeSellerName}</h1>
               <div style="display:flex;gap:0.75rem;margin-bottom:1rem;flex-wrap:wrap">
                 <span style="padding:0.4rem 0.75rem;background:var(--accent);color:white;border-radius:999px;font-size:0.8rem">👤 ${t('farmer') || 'Farmer Seller'}</span>
                 <span style="padding:0.4rem 0.75rem;background:var(--text-muted);color:white;border-radius:999px;font-size:0.8rem">📦 ${sellerProducts.length} ${t('productsLabel') || 'Products'}</span>
               </div>
-              <p style="margin:0;color:var(--text-secondary);font-size:0.95rem">📍 ${sellerInfo.location}</p>
-              ${sellerInfo.phone ? `<p style="margin:0.3rem 0 0 0;color:var(--text-secondary);font-size:0.9rem">📱 ${sellerInfo.phone}</p>` : ''}
+              <p style="margin:0;color:var(--text-secondary);font-size:0.95rem">📍 ${safeSellerLoc}</p>
+              ${safeSellerPhone ? `<p style="margin:0.3rem 0 0 0;color:var(--text-secondary);font-size:0.9rem">📱 ${safeSellerPhone}</p>` : ''}
             </div>
           </div>
 
           <div style="display:flex;gap:0.75rem;margin-top:1.5rem;flex-wrap:wrap">
             ${waPhone ? `
-              <button class="btn btn-primary btn-lg" id="wa-contact-btn" data-phone="${waPhone}">
+              <button class="btn btn-primary btn-lg" id="wa-contact-btn" data-phone="${escapeHtml(waPhone)}">
                 💬 ${t('whatsappContact') || 'Contact on WhatsApp'}
               </button>
             ` : ''}
-            ${sellerInfo.phone ? `
-              <a href="tel:${sellerInfo.phone}" class="btn btn-outline btn-lg" style="text-decoration:none;display:inline-flex;align-items:center">
+            ${safeSellerPhone ? `
+              <a href="tel:${safeSellerPhone}" class="btn btn-outline btn-lg" style="text-decoration:none;display:inline-flex;align-items:center">
                 📞 ${t('callSeller') || 'Call'}
               </a>
             ` : ''}
           </div>
         </div>
 
-        <h2 style="margin-bottom:1rem;font-size:1.3rem">${sellerInfo.name}'s ${t('products') || 'Products'}</h2>
+        <h2 style="margin-bottom:1rem;font-size:1.3rem">${safeSellerName}'s ${t('products') || 'Products'}</h2>
 
         <div class="buyer-filters" style="margin-bottom:1.5rem">
           <div class="search-wrapper">
@@ -163,25 +171,30 @@ export async function renderSellerProfile(params) {
 
 function renderSellerProductCard(product) {
   const emoji = CATEGORY_EMOJIS[product.category] || '📦';
-  const pid = product._id || product.id;
+  const pid = escapeHtml(product._id || product.id || '');
+  const safeName = escapeHtml(product.name || '');
+  const safeCategory = escapeHtml(product.category || 'General');
+  const safeUnit = escapeHtml(product.unit || 'unit');
+  const safeDesc = escapeHtml(product.description || '');
+  const safeAvailable = escapeHtml(product.availableDate || '');
   
   return `
     <div class="product-card">
       <div class="product-image">
-        ${product.image ? `<img src="${product.image}" alt="${product.name}">` : `<span style="font-size:2.5rem">${emoji}</span>`}
+        ${product.image ? `<img src="${escapeHtml(product.image)}" alt="${safeName}">` : `<span style="font-size:2.5rem">${emoji}</span>`}
       </div>
       <div class="product-body">
-        <h3 class="product-title">${product.name}</h3>
+        <h3 class="product-title">${safeName}</h3>
         <div class="product-meta">
-          <span class="badge badge-green">${product.category || 'General'}</span>
-          <span class="badge badge-gold">${product.quantity} ${product.unit}</span>
+          <span class="badge badge-green">${safeCategory}</span>
+          <span class="badge badge-gold">${escapeHtml(product.quantity || '')} ${safeUnit}</span>
         </div>
-        <div class="product-price">₹${Number(product.price).toLocaleString('en-IN')}<span>/${product.unit}</span></div>
-        ${product.description ? `<p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.75rem;line-height:1.5">${product.description}</p>` : ''}
+        <div class="product-price">₹${Number(product.price || 0).toLocaleString('en-IN')}<span>/${safeUnit}</span></div>
+        ${safeDesc ? `<p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.75rem;line-height:1.5">${safeDesc}</p>` : ''}
         <div style="margin-top:0.75rem">
           <button class="btn btn-primary btn-sm buy-now-btn w-full" data-id="${pid}">🛒 Buy Now</button>
         </div>
-        ${product.availableDate ? `<p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.5rem">Available: ${product.availableDate}</p>` : ''}
+        ${safeAvailable ? `<p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.5rem">Available: ${safeAvailable}</p>` : ''}
       </div>
     </div>
   `;

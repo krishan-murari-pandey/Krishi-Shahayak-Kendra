@@ -57,6 +57,7 @@ export function renderSoilAnalysisPage() {
 
   let result = null;
   let loading = false;
+  let apiKeyNeeded = false;
   let phValue = 6.5;
   let selectedSoilType = SOIL_TYPE_CARDS[0].value;
   let selectedWater = WATER_CARDS[1].value;
@@ -264,7 +265,7 @@ export function renderSoilAnalysisPage() {
                   🔊 <span>${t('listenResult') || 'Suniye'}</span>
                 </button>` : ''}
             </div>
-            ${loading ? renderLoading() : result ? renderSoilResult(result) : renderPlaceholder()}
+            ${loading ? renderLoading() : result ? renderSoilResult(result) : apiKeyNeeded ? renderApiKeyNotice() : renderPlaceholder()}
           </div>
         </div>
       </div>
@@ -339,6 +340,7 @@ export function renderSoilAnalysisPage() {
       stopTTS();
       loading = true;
       result = null;
+      apiKeyNeeded = false;
       render();
 
       try {
@@ -354,8 +356,12 @@ export function renderSoilAnalysisPage() {
           soilPhoto: photoBase64,
           lang: getCurrentLang()
         });
+        if (!result) {
+          apiKeyNeeded = true;
+        }
       } catch (err) {
         result = null;
+        apiKeyNeeded = true;
         console.error('Soil analysis error:', err);
       }
 
@@ -401,6 +407,20 @@ export function renderSoilAnalysisPage() {
           4. 📷 ${t('optionalPhoto') || 'Mitti ki photo upload karen (optional)'}<br>
           5. 🔍 ${t('clickAnalyze') || 'Button dabayein aur result paayein'}
         </div>
+      </div>
+    `;
+  }
+
+  function renderApiKeyNotice() {
+    const isHi = getCurrentLang() === 'hi';
+    return `
+      <div class="result-placeholder" style="border: 1px dashed var(--accent); padding: 2rem 1.25rem; border-radius: 12px; text-align: center">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem">🔑</div>
+        <h3 style="margin-bottom: 0.5rem; font-size: 1.15rem">${isHi ? 'लाइव AI API Key आवश्यक' : 'Live Gemini AI Key Required'}</h3>
+        <p style="color: var(--text-secondary); max-width: 440px; margin: 0 auto 1.5rem auto; font-size: 0.9rem; line-height: 1.5">
+          ${isHi ? 'सटीक रियल-टाइम मृदा विश्लेषण प्राप्त करने के लिए सेटिंग्स में अपनी Google Gemini API Key दर्ज करें।' : 'To generate live real-time soil recommendations, please configure your Google Gemini API key in Settings.'}
+        </p>
+        <a href="#/settings" class="btn btn-primary btn-sm" style="display: inline-block">⚙️ ${isHi ? 'सेटिंग्स में जाएं' : 'Go to Settings'}</a>
       </div>
     `;
   }

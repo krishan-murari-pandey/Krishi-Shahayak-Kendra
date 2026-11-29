@@ -62,6 +62,7 @@
   --bg-card: rgba(255, 255, 255, 0.86);
   --bg-card-hover: rgba(255, 255, 255, 0.96);
   --bg-input: rgba(255, 255, 255, 0.92);
+  --surface: rgba(255, 255, 255, 0.92);
   --border: rgba(60, 92, 48, 0.18);
   --border-strong: rgba(60, 92, 48, 0.34);
   --text-primary: #1a2e17;
@@ -736,32 +737,80 @@ body, nav, footer, .card, .auth-card, .hp-feature-card, .btn, input, select, tex
 }
 
 /* Base Night Mode Variable Overrides - Full Midnight Navy Vibe */
+html.night-mode,
 body.night-mode {
   /* Surfaces */
   --bg-primary: #02040a;          /* Pure Midnight Space Black */
   --bg-secondary: #060c1b;        /* Deep Space Blue */
-  --bg-card: rgba(8, 15, 32, 0.75);
-  --bg-card-hover: rgba(14, 25, 50, 0.88);
+  --bg-card: rgba(8, 15, 32, 0.78);
+  --bg-card-hover: rgba(14, 25, 50, 0.90);
   --bg-input: rgba(5, 10, 22, 0.9);
-  --border: rgba(74, 144, 226, 0.16);
-  --border-strong: rgba(74, 144, 226, 0.32);
+  --surface: rgba(12, 22, 45, 0.88);
+  --border: rgba(74, 144, 226, 0.20);
+  --border-strong: rgba(74, 144, 226, 0.38);
 
   /* Typography Colors */
   --text-primary: #f0f4fc;        /* Ice White */
   --text-secondary: #abc0d6;      /* Soft Slate Blue */
-  --text-muted: #6a7f96;          /* Steel Blue */
+  --text-muted: #8ba6c7;          /* Steel Blue */
+  --text-inverse: #02040a;
+
+  /* Agriculture palette night overrides */
+  --green-900: #81c165;
+  --green-800: #68b449;
+  --green-700: #54a535;
+  --green-600: #4a90e2;
+  --green-500: #4a90e2;
+  --green-400: #6db0ff;
+  --green-300: #9bc8ff;
+  --green-200: #c5e0ff;
+  --green-100: rgba(74, 144, 226, 0.20);
+  --green-50: rgba(74, 144, 226, 0.10);
+
+  --amber-600: #ffbf66;
+  --amber-500: #e09d3b;
+  --amber-400: #ffcb77;
+  --amber-300: #fde0a8;
+  --amber-200: #fef0d4;
+  --amber-100: rgba(224, 157, 59, 0.20);
+  --amber-50: rgba(224, 157, 59, 0.10);
+
+  --red-600: #ff7b7b;
+  --red-500: #ef4444;
+  --red-400: #f87171;
+  --red-100: rgba(239, 68, 68, 0.20);
+
+  --blue-600: #60a5fa;
+  --blue-500: #3b82f6;
+  --blue-400: #93c5fd;
+  --blue-100: rgba(59, 130, 246, 0.20);
+
+  --earth-700: #d4cfca;
+  --earth-600: #c2cbd6;
+  --earth-500: #b0bac7;
+
+  /* Semantic tokens */
+  --color-primary: var(--green-600);
+  --color-primary-light: rgba(74, 144, 226, 0.18);
+  --color-primary-dark: #6db0ff;
+  --color-secondary: var(--earth-600);
+  --color-accent: var(--amber-500);
+  --color-success: #34d399;
+  --color-success-light: rgba(52, 211, 153, 0.15);
+  --color-warning: #fbbf24;
+  --color-warning-light: rgba(251, 191, 36, 0.15);
+  --color-error: #f87171;
+  --color-error-light: rgba(248, 113, 113, 0.15);
+  --color-info: #60a5fa;
+  --color-info-light: rgba(96, 165, 250, 0.15);
 
   /* Glass backdrop */
-  --glass-bg: rgba(8, 15, 32, 0.68);
-  --glass-border: 1px solid rgba(74, 144, 226, 0.22);
+  --glass-bg: rgba(8, 15, 32, 0.72);
+  --glass-border: 1px solid rgba(74, 144, 226, 0.24);
 
   /* Accent Adjustments */
-  --green-600: #4a90e2;           /* Use soft blue as accent highlight in dark mode */
   --accent: #4a90e2;
   --accent-glow: rgba(74, 144, 226, 0.25);
-
-  /* Earthy text tweaks */
-  --earth-600: #c2cbd6;           /* Soft grey-blue */
 
   /* Midnight shadows */
   --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.6);
@@ -769,6 +818,70 @@ body.night-mode {
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.8);
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.9);
   --shadow-xl: 0 24px 56px rgba(0, 0, 0, 0.95);
+}
+
+/* Base Night Mode Element Overrides */
+body.night-mode .form-label {
+  color: var(--text-secondary) !important;
+}
+
+body.night-mode .form-select option {
+  background: #060c1b !important;
+  color: #f0f4fc !important;
+}
+
+body.night-mode .form-input:focus,
+body.night-mode .form-select:focus,
+body.night-mode .form-textarea:focus {
+  background: #040812 !important;
+  color: var(--text-primary) !important;
+  box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.25) !important;
+}
+
+body.night-mode .badge-green {
+  background: rgba(74, 144, 226, 0.18) !important;
+  color: #6db0ff !important;
+  border-color: rgba(74, 144, 226, 0.35) !important;
+}
+
+body.night-mode .badge-gold {
+  background: rgba(224, 157, 59, 0.2) !important;
+  color: #ffcb77 !important;
+  border-color: rgba(224, 157, 59, 0.38) !important;
+}
+
+body.night-mode .badge-red {
+  background: rgba(239, 68, 68, 0.18) !important;
+  color: #f87171 !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+}
+
+body.night-mode .badge-blue {
+  background: rgba(59, 130, 246, 0.18) !important;
+  color: #93c5fd !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
+}
+
+body.night-mode .toast {
+  background: rgba(8, 15, 32, 0.94) !important;
+  border-color: rgba(74, 144, 226, 0.28) !important;
+  color: var(--text-primary) !important;
+}
+
+body.night-mode .upload-zone {
+  border-color: rgba(74, 144, 226, 0.35) !important;
+  background: rgba(74, 144, 226, 0.06) !important;
+}
+
+body.night-mode .upload-zone:hover,
+body.night-mode .upload-zone.drag-over {
+  border-color: var(--green-600) !important;
+  background: rgba(74, 144, 226, 0.14) !important;
+}
+
+body.night-mode .card {
+  background: var(--bg-card) !important;
+  border-color: rgba(74, 144, 226, 0.2) !important;
 }
 
 /* Deep Space/Sky Background */

@@ -2,8 +2,7 @@
 // Gemini API Integration (Backend Proxy) - Krishi Sahayak Kendra
 // ============================================================
 
-import { getCurrentUser, getAuthHeaders } from '../store.js';
-import { getMockResponse } from './mock.js';
+import { getCurrentUser, getAuthHeaders, getApiBaseUrl } from '../store.js';
 import { translateBatch, translateText } from './translator.js';
 
 const MARKET_CACHE_KEY = 'ksk_market_snapshot_v1';
@@ -86,14 +85,23 @@ function cacheMarketSnapshot(lang, data) {
 }
 
 async function postBackend(path, body) {
+  const url = `${getApiBaseUrl()}${path}`;
   try {
-    const res = await fetch(path, {
+    const res = await fetch(url, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(body)
     });
 
-    if (!res.ok) return null;
+    if (!res.ok) {
+      if (res.status === 422 || res.status === 401) {
+        const json = await res.json().catch(() => null);
+        if (json?.error?.code === 'api_key_required' || String(json?.error || '').includes('API key') || String(json?.message || '').includes('API key')) {
+          return { apiKeyNeeded: true };
+        }
+      }
+      return null;
+    }
     const json = await res.json();
     return json?.ok ? json.data : null;
   } catch {
@@ -202,7 +210,7 @@ export async function predictPrice({ cropName, location, moisture, size, quantit
     payload: { cropName, location, moisture, size, quantity, season }
   });
 
-  return data || getMockResponse('price', { cropName, lang });
+  return data;
 }
 
 export async function predictPriceFromImage(imageBase64, mimeType, lang) {
@@ -213,7 +221,7 @@ export async function predictPriceFromImage(imageBase64, mimeType, lang) {
     payload: { imageBase64, mimeType }
   });
 
-  return data || getMockResponse('price_image', { lang });
+  return data;
 }
 
 export async function analyzeSoil({ soilType, soilColor, soilTexture, ph, region, season, water, irrigation, soilPhoto, lang }) {
@@ -225,23 +233,39 @@ export async function analyzeSoil({ soilType, soilColor, soilTexture, ph, region
   });
 
   if (data) return localizeSoilResult(data, lang);
-
-  const fallback = getMockResponse('soil', { soilType, soilColor, soilTexture, region, lang });
-  return localizeSoilResult(fallback, lang);
+  return null;
 }
 
-export async function detectDisease(imageBase64, mimeType, lang) {
+export async function detectDisease(imageBase64, mimeType, lang, plantCheck) {
+  if (plantCheck && plantCheck.isPlant === false) {
+    return {
+      isPlant: false,
+      healthy: false,
+      cropDetected: '',
+      disease: 'Not a Plant or Leaf',
+      severity: 'None',
+      affectedPart: '—',
+      confidence: 0,
+      description: 'The uploaded image does not appear to contain a crop plant or leaf structure. Please upload a clear photo of an agricultural plant, leaf, or farm produce to detect diseases.',
+      treatment: [],
+      prevention: [
+        'Upload a clear, focused photo of a crop plant or leaf.',
+        'Ensure the leaf or affected plant part is clearly visible.',
+        'Avoid photos of non-agricultural objects, people, artwork, or animals.'
+      ],
+      urgency: 'None'
+    };
+  }
+
   const data = await postBackend('/api/predict', {
     task: 'disease',
     lang,
     userId: getUserId(),
-    payload: { imageBase64, mimeType }
+    payload: { imageBase64, mimeType, isPlant: plantCheck?.isPlant ?? true }
   });
 
   if (data) return localizeDiseaseResult(data, lang);
-
-  const fallback = getMockResponse('disease', { lang: 'en' });
-  return localizeDiseaseResult(fallback, lang);
+  return null;
 }
 
 export async function getProductPriceAdvisory({ productName, location, unit, enteredPrice }) {
@@ -272,6 +296,5 @@ export async function getMarketSnapshot({ lang = 'en', region = 'India', forceRe
     return normalized;
   }
 
-  const fallback = getMockResponse('market_snapshot', { lang, region });
-  return normalizeMarketSnapshot(fallback, lang, region) || fallback;
+  return null;
 }

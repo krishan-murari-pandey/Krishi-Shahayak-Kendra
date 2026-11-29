@@ -1,5 +1,6 @@
 // ============================================================
-// Add Product Page
+// Multi-Product Add Page — Krishi Sahayak Kendra
+// List one or multiple different produce listings at once!
 // ============================================================
 import { navigate } from '../router.js';
 import { getCurrentLang, t } from '../i18n/index.js';
@@ -19,6 +20,7 @@ export function renderAddProductPage() {
   app.innerHTML = '';
   app.appendChild(renderNavbar());
 
+  const lang = getCurrentLang() || 'en';
   const cats = t('categories');
   const units = t('units');
   const catOptions = Array.isArray(cats)
@@ -28,190 +30,56 @@ export function renderAddProductPage() {
     ? units.map((u) => `<option value="${u}">${u}</option>`).join('')
     : '';
 
+  const userLocation = [user.village, user.district, user.state].filter(Boolean).join(', ') || '';
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  let nextItemId = 1;
+  const items = [
+    {
+      id: nextItemId++,
+      name: '',
+      category: Array.isArray(cats) ? cats[0] : 'Grains',
+      quantity: '',
+      unit: Array.isArray(units) ? units[0] : 'kg',
+      price: '',
+      description: '',
+      location: userLocation,
+      availableDate: todayStr,
+      photoBase64: null,
+      advisory: null,
+      advisoryLoading: false,
+      advisoryError: ''
+    }
+  ];
+
   const page = document.createElement('div');
   page.className = 'add-product-page page-enter';
-  let advisory = null;
-  let advisoryLoading = false;
-  let advisoryError = '';
-  let advisoryTimer = null;
-  let advisoryRequestId = 0;
-
-  function formatCurrency(value) {
-    const amount = Number(value);
-    if (!Number.isFinite(amount)) return '—';
-    const maximumFractionDigits = amount < 100 ? 2 : 0;
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits
-    }).format(amount);
-  }
-
-  function formatAdvisoryDate(value) {
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return '';
-    return parsed.toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric'
-    });
-  }
-
-  function comparisonLabel(comparison) {
-    if (comparison === 'low') return t('priceSeemsLow');
-    if (comparison === 'high') return t('priceSeemsHigh');
-    if (comparison === 'fair') return t('priceSeemsFair');
-    return '';
-  }
-
-  function renderPriceAdvisory() {
-    if (advisoryLoading) {
-      return `
-        <div class="price-advisory-card">
-          <div class="price-advisory-title">${t('priceAdvisoryTitle')}</div>
-          <p class="price-advisory-note">${t('fetchingPriceAdvisory')}</p>
-        </div>
-      `;
-    }
-
-    if (advisory) {
-      const comparison = comparisonLabel(advisory.comparison);
-      const sampleMarkets = Array.isArray(advisory.sampleMarkets) ? advisory.sampleMarkets : [];
-
-      return `
-        <div class="price-advisory-card">
-          <div class="price-advisory-header">
-            <div>
-              <div class="price-advisory-title">${t('priceAdvisoryTitle')}</div>
-              <p class="price-advisory-note">${t('mandiBasedPriceHint')}</p>
-            </div>
-            <button type="button" class="btn btn-sm btn-gold" id="use-suggested-price-btn">
-              ${t('useSuggestedPrice')}
-            </button>
-          </div>
-
-          <div class="price-advisory-grid">
-            <div class="price-advisory-pill">
-              <span>${t('latestModalPrice')}</span>
-              <strong>${formatCurrency(advisory.modalPrice)}</strong>
-            </div>
-            <div class="price-advisory-pill">
-              <span>${t('recommendedMandiRange')}</span>
-              <strong>${formatCurrency(advisory.minPrice)} - ${formatCurrency(advisory.maxPrice)}</strong>
-            </div>
-            <div class="price-advisory-pill">
-              <span>${t('yourEnteredPrice')}</span>
-              <strong>${formatCurrency(advisory.enteredPrice)}</strong>
-            </div>
-          </div>
-
-          ${comparison ? `<div class="price-advisory-status status-${advisory.comparison}">${comparison}</div>` : ''}
-
-          <p class="price-advisory-meta">
-            ${t('marketReference')}: ${advisory.commodityMatched}
-            ${advisory.locationUsed?.district ? ` • ${advisory.locationUsed.district}` : ''}
-            ${advisory.locationUsed?.state ? `, ${advisory.locationUsed.state}` : ''}
-            ${advisory.latestArrivalDate ? ` • ${formatAdvisoryDate(advisory.latestArrivalDate)}` : ''}
-          </p>
-
-          ${sampleMarkets.length ? `
-            <div class="price-advisory-markets">
-              <span>${t('sourceMarkets')}</span>
-              <div>${sampleMarkets.map((item) => item.market).filter(Boolean).join(', ')}</div>
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }
-
-    if (advisoryError) {
-      return `
-        <div class="price-advisory-card">
-          <div class="price-advisory-title">${t('priceAdvisoryTitle')}</div>
-          <p class="price-advisory-note">${advisoryError}</p>
-        </div>
-      `;
-    }
-
-    return '';
-  }
 
   page.innerHTML = `
-    <div class="container">
+    <div class="container" style="max-width:860px">
       <div class="ai-page-header">
         <button class="btn btn-ghost btn-sm back-btn" id="back-btn">${t('back')}</button>
         <div class="page-title-block">
-          <h1>${t('addProductTitle')}</h1>
-          <p>${t('listProduceForBuyers')}</p>
+          <h1>📦 ${lang === 'hi' ? 'अपनी फसलें सूचीबद्ध करें' : 'List Produce for Sale'}</h1>
+          <p>${lang === 'hi' ? 'एक साथ एक या एक से अधिक अलग-अलग फसलें जोड़ें' : 'Add one or multiple different crops at once for buyers'}</p>
         </div>
       </div>
 
-      <form class="add-product-form animate-up" id="add-product-form" novalidate>
-        <div class="form-group" style="margin-bottom:1.5rem">
-          <label class="form-label">${t('photo')}</label>
-          <div class="upload-zone" id="photo-zone">
-            <div class="upload-icon">IMG</div>
-            <p>${t('dragDrop')}</p>
-            <p style="font-size:0.8rem;color:var(--text-muted);margin-top:0.25rem">${t('imageUploadHint')}</p>
-            <input type="file" id="photo-input" accept="image/*" style="display:none" />
-          </div>
-          <img id="photo-preview" class="upload-preview" style="display:none" />
+      <form class="add-product-form animate-up" id="bulk-product-form" novalidate>
+        <div id="items-container" class="items-container"></div>
+
+        <div class="add-more-row" style="margin-top:1.5rem;margin-bottom:1.5rem">
+          <button type="button" class="btn btn-outline w-full" id="add-another-btn" style="border-style:dashed;padding:0.9rem;font-size:1rem;font-weight:600">
+            ➕ ${lang === 'hi' ? '+ एक और फसल जोड़ें' : '+ Add Another Product'}
+          </button>
         </div>
 
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label" for="prod-name">${t('productName')} *</label>
-            <input class="form-input" type="text" id="prod-name" placeholder="${t('productNameExample')}" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="prod-category">${t('category')}</label>
-            <select class="form-select" id="prod-category">${catOptions}</select>
-          </div>
-        </div>
+        <div id="form-error" class="form-error" style="display:none;margin-bottom:1rem"></div>
 
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label" for="prod-quantity">${t('quantity')} *</label>
-            <input class="form-input" type="number" id="prod-quantity" placeholder="500" min="1" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="prod-unit">${t('unit')}</label>
-            <select class="form-select" id="prod-unit">${unitOptions}</select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="prod-price">${t('price')} *</label>
-          <input class="form-input" type="number" id="prod-price" placeholder="${t('pricePerUnitPlaceholder')}" min="1" required />
-          <div id="price-advisory-wrap" style="margin-top:0.85rem">${renderPriceAdvisory()}</div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="prod-desc">${t('description')}</label>
-          <textarea class="form-input form-textarea" id="prod-desc" placeholder="${t('productDescriptionPlaceholder')}"></textarea>
-        </div>
-
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label" for="prod-location">${t('location')}</label>
-            <input class="form-input" type="text" id="prod-location"
-              placeholder="${t('locationExample')}"
-              value="${[user.village, user.district, user.state].filter(Boolean).join(', ')}" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="prod-date">${t('availableDate')}</label>
-            <input class="form-input" type="date" id="prod-date"
-              min="${new Date().toISOString().split('T')[0]}"
-              value="${new Date().toISOString().split('T')[0]}" />
-          </div>
-        </div>
-
-        <div id="form-error" class="form-error" style="display:none;margin-top:0.5rem"></div>
-
-        <div style="display:flex;gap:1rem;margin-top:1.5rem">
+        <div style="display:flex;gap:1rem;margin-top:1rem">
           <button type="button" class="btn btn-ghost" id="cancel-btn">${t('cancel')}</button>
           <button type="submit" class="btn btn-primary btn-lg" style="flex:1" id="submit-btn">
-            ${t('submitProduct')}
+            🚀 ${lang === 'hi' ? 'सभी फसलें सूचीबद्ध करें' : 'List All Products'}
           </button>
         </div>
       </form>
@@ -221,157 +89,311 @@ export function renderAddProductPage() {
   page.querySelector('#back-btn').addEventListener('click', () => navigate('/seller'));
   page.querySelector('#cancel-btn').addEventListener('click', () => navigate('/seller'));
 
-  let photoBase64 = null;
-  const photoZone = page.querySelector('#photo-zone');
-  const photoInput = page.querySelector('#photo-input');
-  const photoPreview = page.querySelector('#photo-preview');
+  const itemsContainer = page.querySelector('#items-container');
+  const submitBtn = page.querySelector('#submit-btn');
 
-  photoZone.addEventListener('click', () => photoInput.click());
-  photoZone.addEventListener('dragover', (event) => {
-    event.preventDefault();
-    photoZone.classList.add('drag-over');
-  });
-  photoZone.addEventListener('dragleave', () => photoZone.classList.remove('drag-over'));
-  photoZone.addEventListener('drop', (event) => {
-    event.preventDefault();
-    photoZone.classList.remove('drag-over');
-    const file = event.dataTransfer.files[0];
-    if (file) handlePhoto(file);
-  });
-  photoInput.addEventListener('change', (event) => {
-    if (event.target.files[0]) handlePhoto(event.target.files[0]);
-  });
-
-  function attachAdvisoryActions() {
-    page.querySelector('#use-suggested-price-btn')?.addEventListener('click', () => {
-      if (!advisory || !Number.isFinite(Number(advisory.modalPrice))) return;
-      page.querySelector('#prod-price').value = String(
-        Number(advisory.modalPrice) < 100 ? Number(advisory.modalPrice).toFixed(2) : Math.round(Number(advisory.modalPrice))
-      );
-      scheduleAdvisoryFetch();
-    });
+  function renderItems() {
+    itemsContainer.innerHTML = items.map((item, index) => renderItemCard(item, index)).join('');
+    attachItemEventListeners();
+    updateSubmitButtonLabel();
   }
 
-  function updateAdvisoryView() {
-    const wrap = page.querySelector('#price-advisory-wrap');
-    if (!wrap) return;
-    wrap.innerHTML = renderPriceAdvisory();
-    attachAdvisoryActions();
-  }
-
-  async function fetchAdvisory() {
-    const productName = page.querySelector('#prod-name')?.value.trim() || '';
-    const location = page.querySelector('#prod-location')?.value.trim() || '';
-    const unit = page.querySelector('#prod-unit')?.value || '';
-    const enteredPrice = page.querySelector('#prod-price')?.value || '';
-
-    if (productName.length < 2) {
-      advisory = null;
-      advisoryError = '';
-      advisoryLoading = false;
-      updateAdvisoryView();
-      return;
-    }
-
-    const requestId = ++advisoryRequestId;
-    advisoryLoading = true;
-    advisoryError = '';
-    updateAdvisoryView();
-
-    const nextAdvisory = await getProductPriceAdvisory({
-      productName,
-      location,
-      unit,
-      enteredPrice
-    });
-
-    if (requestId !== advisoryRequestId) return;
-
-    advisoryLoading = false;
-    if (nextAdvisory) {
-      advisory = nextAdvisory;
-      advisoryError = '';
+  function updateSubmitButtonLabel() {
+    const count = items.length;
+    if (count > 1) {
+      submitBtn.innerHTML = `🚀 ${lang === 'hi' ? `सभी ${count} फसलें सूचीबद्ध करें` : `List All ${count} Products`}`;
     } else {
-      advisory = null;
-      advisoryError = t('priceAdvisoryUnavailable');
+      submitBtn.innerHTML = `🚀 ${t('submitProduct') || 'Submit Product'}`;
     }
-    updateAdvisoryView();
   }
 
-  function scheduleAdvisoryFetch() {
-    if (advisoryTimer) {
-      clearTimeout(advisoryTimer);
-    }
-    advisoryTimer = window.setTimeout(fetchAdvisory, 450);
+  function renderItemCard(item, index) {
+    const isMultiple = items.length > 1;
+    return `
+      <div class="card product-item-card" data-id="${item.id}" style="margin-bottom:1.5rem;padding:1.5rem;position:relative;border:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;border-bottom:1px solid var(--border);padding-bottom:0.75rem">
+          <h3 style="margin:0;font-size:1.1rem;font-weight:700;color:var(--text-primary)">
+            🌱 ${lang === 'hi' ? `फसल #${index + 1}` : `Product #${index + 1}`}
+          </h3>
+          ${isMultiple ? `
+            <button type="button" class="btn btn-sm btn-ghost remove-item-btn" data-id="${item.id}" style="color:var(--red-400)">
+              🗑️ ${lang === 'hi' ? 'हटाएं' : 'Remove'}
+            </button>
+          ` : ''}
+        </div>
+
+        <!-- Image Upload -->
+        <div class="form-group" style="margin-bottom:1.25rem">
+          <label class="form-label">${t('photo')}</label>
+          <div class="upload-zone photo-zone" data-id="${item.id}" style="padding:1rem">
+            <div class="upload-icon">📷</div>
+            <p>${t('dragDrop')}</p>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-top:0.25rem">${t('imageUploadHint')}</p>
+            <input type="file" class="photo-input" data-id="${item.id}" accept="image/*" style="display:none" />
+          </div>
+          <img class="upload-preview photo-preview" data-id="${item.id}" src="${item.photoBase64 || ''}" style="display:${item.photoBase64 ? 'block' : 'none'};max-height:160px;margin-top:0.5rem;border-radius:8px;object-fit:cover" />
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">${t('productName')} *</label>
+            <input class="form-input prod-name" data-id="${item.id}" type="text" placeholder="${t('productNameExample')}" value="${escapeAttr(item.name)}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">${t('category')}</label>
+            <select class="form-select prod-category" data-id="${item.id}">
+              ${Array.isArray(cats) ? cats.map(c => `<option value="${c}" ${c === item.category ? 'selected' : ''}>${c}</option>`).join('') : ''}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">${t('quantity')} *</label>
+            <input class="form-input prod-quantity" data-id="${item.id}" type="number" placeholder="500" min="1" value="${escapeAttr(item.quantity)}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">${t('unit')}</label>
+            <select class="form-select prod-unit" data-id="${item.id}">
+              ${Array.isArray(units) ? units.map(u => `<option value="${u}" ${u === item.unit ? 'selected' : ''}>${u}</option>`).join('') : ''}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">${t('price')} *</label>
+          <input class="form-input prod-price" data-id="${item.id}" type="number" placeholder="${t('pricePerUnitPlaceholder')}" min="1" value="${escapeAttr(item.price)}" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">${t('description')}</label>
+          <textarea class="form-input form-textarea prod-desc" data-id="${item.id}" placeholder="${t('productDescriptionPlaceholder')}" rows="2">${escapeText(item.description)}</textarea>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">${t('location')}</label>
+            <input class="form-input prod-location" data-id="${item.id}" type="text" placeholder="${t('locationExample')}" value="${escapeAttr(item.location)}" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">${t('availableDate')}</label>
+            <input class="form-input prod-date" data-id="${item.id}" type="date" min="${todayStr}" value="${escapeAttr(item.availableDate)}" />
+          </div>
+        </div>
+      </div>
+    `;
   }
 
-  ['#prod-name', '#prod-location', '#prod-unit', '#prod-price'].forEach((selector) => {
-    const node = page.querySelector(selector);
-    node?.addEventListener('input', scheduleAdvisoryFetch);
-    node?.addEventListener('change', scheduleAdvisoryFetch);
-  });
+  function escapeAttr(str) {
+    return String(str || '').replace(/"/g, '&quot;');
+  }
 
-  function handlePhoto(file) {
+  function escapeText(str) {
+    return String(str || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function syncItemsFromDOM() {
+    items.forEach(item => {
+      const card = page.querySelector(`.product-item-card[data-id="${item.id}"]`);
+      if (!card) return;
+      const nameEl = card.querySelector('.prod-name');
+      const catEl = card.querySelector('.prod-category');
+      const qtyEl = card.querySelector('.prod-quantity');
+      const unitEl = card.querySelector('.prod-unit');
+      const priceEl = card.querySelector('.prod-price');
+      const descEl = card.querySelector('.prod-desc');
+      const locEl = card.querySelector('.prod-location');
+      const dateEl = card.querySelector('.prod-date');
+
+      if (nameEl) item.name = nameEl.value;
+      if (catEl) item.category = catEl.value;
+      if (qtyEl) item.quantity = qtyEl.value;
+      if (unitEl) item.unit = unitEl.value;
+      if (priceEl) item.price = priceEl.value;
+      if (descEl) item.description = descEl.value;
+      if (locEl) item.location = locEl.value;
+      if (dateEl) item.availableDate = dateEl.value;
+    });
+  }
+
+  function attachItemEventListeners() {
+    // Photo upload handling for each item card
+    page.querySelectorAll('.photo-zone').forEach(zone => {
+      const id = Number(zone.dataset.id);
+      const input = page.querySelector(`.photo-input[data-id="${id}"]`);
+      zone.addEventListener('click', () => input?.click());
+      zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+      zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('drag-over');
+        if (e.dataTransfer.files[0]) handleItemPhoto(id, e.dataTransfer.files[0]);
+      });
+    });
+
+    page.querySelectorAll('.photo-input').forEach(input => {
+      const id = Number(input.dataset.id);
+      input.addEventListener('change', (e) => {
+        if (e.target.files[0]) handleItemPhoto(id, e.target.files[0]);
+      });
+    });
+
+    // Inputs value syncing to item objects
+    ['prod-name', 'prod-category', 'prod-quantity', 'prod-unit', 'prod-price', 'prod-desc', 'prod-location', 'prod-date'].forEach(field => {
+      page.querySelectorAll(`.${field}`).forEach(input => {
+        const id = Number(input.dataset.id);
+        const item = items.find(i => i.id === id);
+        if (!item) return;
+
+        const propMap = {
+          'prod-name': 'name',
+          'prod-category': 'category',
+          'prod-quantity': 'quantity',
+          'prod-unit': 'unit',
+          'prod-price': 'price',
+          'prod-desc': 'description',
+          'prod-location': 'location',
+          'prod-date': 'availableDate'
+        };
+
+        input.addEventListener('input', (e) => { item[propMap[field]] = e.target.value; });
+        input.addEventListener('change', (e) => { item[propMap[field]] = e.target.value; });
+      });
+    });
+
+    // Remove buttons
+    page.querySelectorAll('.remove-item-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        syncItemsFromDOM();
+        const id = Number(btn.dataset.id);
+        if (items.length > 1) {
+          const idx = items.findIndex(i => i.id === id);
+          if (idx !== -1) {
+            items.splice(idx, 1);
+            renderItems();
+          }
+        }
+      });
+    });
+  }
+
+  function handleItemPhoto(itemId, file) {
     if (file.size > 5 * 1024 * 1024) {
       showToast(t('imageTooLarge'), 'error');
       return;
     }
 
+    const item = items.find(i => i.id === itemId);
+    if (!item) return;
+
     const reader = new FileReader();
     reader.onload = (event) => {
-      photoBase64 = event.target.result;
-      photoPreview.src = photoBase64;
-      photoPreview.style.display = 'block';
-      photoZone.querySelector('p').textContent = t('photoSelected');
+      item.photoBase64 = event.target.result;
+      const preview = page.querySelector(`.photo-preview[data-id="${itemId}"]`);
+      if (preview) {
+        preview.src = item.photoBase64;
+        preview.style.display = 'block';
+      }
     };
     reader.readAsDataURL(file);
   }
 
-  page.querySelector('#add-product-form').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const errEl = page.querySelector('#form-error');
-    const name = page.querySelector('#prod-name').value.trim();
-    const quantity = page.querySelector('#prod-quantity').value;
-    const price = page.querySelector('#prod-price').value;
+  // Add another product button handler
+  page.querySelector('#add-another-btn').addEventListener('click', () => {
+    syncItemsFromDOM();
+    items.push({
+      id: nextItemId++,
+      name: '',
+      category: Array.isArray(cats) ? cats[0] : 'Grains',
+      quantity: '',
+      unit: Array.isArray(units) ? units[0] : 'kg',
+      price: '',
+      description: '',
+      location: userLocation,
+      availableDate: todayStr,
+      photoBase64: null
+    });
+    renderItems();
 
-    if (!name || !quantity || !price) {
-      errEl.textContent = t('pleaseFillRequiredFields');
+    // Scroll to the newly added item and focus its product name
+    const newCard = page.querySelector(`.product-item-card[data-id="${nextItemId - 1}"]`);
+    if (newCard) {
+      newCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      newCard.querySelector('.prod-name')?.focus();
+    }
+  });
+
+  // Bulk Form Submit Handler
+  page.querySelector('#bulk-product-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    syncItemsFromDOM();
+
+    const errEl = page.querySelector('#form-error');
+    errEl.style.display = 'none';
+
+    // Validate all items
+    let invalidCount = 0;
+    const formattedProducts = items.map((item) => {
+      const name = String(item.name || '').trim();
+      const quantity = String(item.quantity || '').trim();
+      const price = String(item.price || '').trim();
+
+      if (!name || !quantity || !price) {
+        invalidCount++;
+      }
+
+      return {
+        sellerId: user.id,
+        sellerName: user.name,
+        sellerPhone: user.mobile,
+        sellerWhatsapp: user.whatsapp || user.mobile,
+        sellerLocation: item.location.trim() || userLocation,
+        name,
+        quantity,
+        price,
+        category: item.category,
+        unit: item.unit,
+        description: item.description.trim(),
+        location: item.location.trim() || userLocation,
+        availableDate: item.availableDate || todayStr,
+        image: item.photoBase64
+      };
+    });
+
+    if (invalidCount > 0) {
+      errEl.textContent = lang === 'hi'
+        ? `कृपया सभी ${items.length} फसलों के आवश्यक फ़ील्ड (नाम, मात्रा, मूल्य) भरें।`
+        : `Please fill required fields (Name, Quantity, Price) for all ${items.length} products.`;
       errEl.style.display = 'block';
       return;
     }
 
-    const product = {
-      sellerId: user.id,
-      sellerName: user.name,
-      sellerPhone: user.mobile,
-      sellerWhatsapp: user.whatsapp || user.mobile,
-      sellerLocation: page.querySelector('#prod-location').value.trim(),
-      name,
-      quantity,
-      price,
-      category: page.querySelector('#prod-category').value,
-      unit: page.querySelector('#prod-unit').value,
-      description: page.querySelector('#prod-desc').value.trim(),
-      location: page.querySelector('#prod-location').value.trim(),
-      availableDate: page.querySelector('#prod-date').value,
-      image: photoBase64,
-    };
-
-    const submitBtn = page.querySelector('#submit-btn');
     submitBtn.disabled = true;
-    submitBtn.textContent = t('saving') || 'Saving...';
+    submitBtn.textContent = lang === 'hi' ? 'सहेजा जा रहा है...' : 'Saving all products...';
+
     try {
-      const res = await apiSaveProduct(product);
-      if (!res.ok) throw new Error(res.error);
-      showToast(t('productAdded'), 'success');
+      const res = await apiSaveProduct(formattedProducts);
+      if (res && res.ok === false) {
+        throw new Error(res.error || 'Failed to list products');
+      }
+
+      showToast(
+        items.length > 1
+          ? (lang === 'hi' ? `सभी ${items.length} फसलें सफलतापूर्वक सूचीबद्ध हो गईं!` : `All ${items.length} products listed successfully!`)
+          : (t('productAdded') || 'Product added successfully!'),
+        'success'
+      );
       navigate('/seller');
     } catch (err) {
       errEl.textContent = err.message || t('serverError') || 'Server error';
       errEl.style.display = 'block';
       submitBtn.disabled = false;
-      submitBtn.textContent = t('submitProduct');
+      updateSubmitButtonLabel();
     }
   });
+
+  // Initial render of item cards
+  renderItems();
 
   app.appendChild(page);
 }
