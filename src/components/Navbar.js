@@ -13,7 +13,7 @@ let mobileMenuOpen = false;
 
 const NAV_LINKS = [
   { id: 'nav-link-home', labelKey: 'home', href: '#/' },
-  { id: 'nav-link-services', labelKey: 'services', href: '#/#hp-features' },
+  { id: 'nav-link-services', labelKey: 'services', href: '#/services' },
   { id: 'nav-link-market', labelKey: 'marketplace', href: '#/buyer' },
   { id: 'nav-link-schemes', labelKey: 'schemes', href: '#/schemes' },
   { id: 'nav-link-knowledge', labelKey: 'knowledge', href: '#/knowledge' },
@@ -218,10 +218,14 @@ function wireMobileMenu(nav) {
 let closeMobileMenu = () => {};
 
 function highlightActiveLinks(nav) {
-  const hash = window.location.hash || '#/';
+  const hash = (window.location.hash || '#/').split('?')[0];
   nav.querySelectorAll('.nav-link').forEach((link) => {
-    const href = link.getAttribute('href');
-    if (href && (hash === href || (hash.startsWith(href) && href !== '#/'))) {
+    link.classList.remove('active');
+    const href = (link.getAttribute('href') || '').split('?')[0];
+    if (!href) return;
+    if (href === '#/' && hash === '#/') {
+      link.classList.add('active');
+    } else if (href !== '#/' && (hash === href || hash.startsWith(href + '/'))) {
       link.classList.add('active');
     }
   });
@@ -235,11 +239,11 @@ function renderUserMenu(user) {
   const themeIcon = getThemeIcon();
 
   return `
-    <div class="navbar-user">
+    <div class="navbar-user" style="display:flex;align-items:center;gap:1rem;flex-shrink:0">
       <button class="btn-theme-toggle" type="button" data-theme-toggle title="${t('toggleTheme')}">${themeIcon}</button>
-      <div class="user-info">
-        <div class="user-name">${user.name || t('user')}</div>
-        <div class="user-role">${user.role === 'seller' ? t('seller') : t('buyer')}</div>
+      <div class="user-info" style="white-space:nowrap;line-height:1.25;text-align:right">
+        <div class="user-name" style="white-space:nowrap">${user.name || t('user')}</div>
+        <div class="user-role" style="white-space:nowrap">${user.role === 'seller' ? t('seller') : t('buyer')}</div>
       </div>
       <div class="navbar-menu">
         <button class="navbar-avatar" id="nav-avatar" title="${t('menu')}" type="button">${initials}</button>

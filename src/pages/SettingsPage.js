@@ -2,10 +2,15 @@
 // Settings Page
 // ============================================================
 import { navigate } from '../router.js';
-import { t } from '../i18n/index.js';
+import { t, getCurrentLang } from '../i18n/index.js';
 import { renderNavbar } from '../components/Navbar.js';
-import { getCurrentUser, getAuthHeaders, getApiBaseUrl } from '../store.js';
+import { getCurrentUser } from '../store.js';
 import { showToast } from '../components/Toast.js';
+
+function formatLocation(loc) {
+  if (!loc) return '—';
+  return String(loc).replace(/\b\w/g, (char) => char.toUpperCase());
+}
 
 export function renderSettingsPage() {
   const user = getCurrentUser();
@@ -13,6 +18,10 @@ export function renderSettingsPage() {
     navigate('/auth');
     return;
   }
+
+  const isHi = getCurrentLang() === 'hi';
+  const rawLocation = [user.village, user.district, user.state].filter(Boolean).join(', ');
+  const formattedLocation = formatLocation(rawLocation);
 
   const app = document.getElementById('app');
   app.innerHTML = '';
@@ -37,7 +46,7 @@ export function renderSettingsPage() {
           <div class="result-row"><span class="row-label">${t('email')}</span><span class="row-val">${user.email}</span></div>
           <div class="result-row"><span class="row-label">${t('role')}</span><span class="row-val">${user.role === 'seller' ? t('seller') : t('buyer')}</span></div>
           <div class="result-row"><span class="row-label">${t('mobile')}</span><span class="row-val">${user.mobile || '—'}</span></div>
-          <div class="result-row"><span class="row-label">${t('location')}</span><span class="row-val">${[user.village, user.district, user.state].filter(Boolean).join(', ') || '—'}</span></div>
+          <div class="result-row"><span class="row-label">${t('location')}</span><span class="row-val">${formattedLocation}</span></div>
         </div>
 
         <div class="card" style="margin-bottom:1.25rem">
@@ -47,16 +56,22 @@ export function renderSettingsPage() {
         </div>
 
         <div class="card" style="margin-bottom:1.25rem">
-          <h3 style="margin-bottom:0.5rem">🔑 AI Advisory API Key</h3>
+          <h3 style="margin-bottom:0.5rem">🌾 ${isHi ? 'कृषि सलाह एवं सहायता' : 'Quick Krishi Tips & Support'}</h3>
           <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">
-            Add your personal Google Gemini API key to enable live crop disease analysis, voice assistant, and AI market advisory without quotas.
+            ${isHi ? 'मौसम अनुसार त्वरित कृषि परामर्श एवं सरकारी किसान हेल्पलाइन नंबर।' : 'Essential seasonal agricultural advisories and verified farmer helpline numbers.'}
           </p>
-          <div id="gemini-key-status-badge" style="font-size:0.85rem;margin-bottom:0.75rem;padding:0.4rem 0.75rem;border-radius:6px;background:var(--bg-card);display:inline-block">
-            Checking status...
-          </div>
-          <div style="display:flex;gap:0.5rem">
-            <input type="password" id="gemini-key-input" class="input" placeholder="AIzaSy... or AQ..." style="flex:1" />
-            <button class="btn btn-primary" id="save-gemini-key-btn">Save Key</button>
+          <div style="display:flex;flex-direction:column;gap:0.75rem;font-size:0.875rem;color:var(--text-secondary)">
+            <div style="background:var(--bg-card);padding:0.75rem 1rem;border-radius:8px;border:1px solid var(--border)">
+              <strong>📞 ${isHi ? 'किसान कॉल सेंटर (टोल-फ्री):' : 'Kisan Call Center (Toll-Free):'}</strong>
+              <span style="color:var(--green-500);font-weight:600;margin-left:0.35rem">1800-180-1551</span>
+              <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.25rem">${isHi ? 'सुबह 6:00 से रात 10:00 तक सभी 22 भारतीय भाषाओं में उपलब्ध' : 'Available 6:00 AM – 10:00 PM in 22 Indian languages'}</div>
+            </div>
+            <div style="background:var(--bg-card);padding:0.75rem 1rem;border-radius:8px;border:1px solid var(--border)">
+              <strong>🌱 ${isHi ? 'वर्तमान मौसमी सलाह:' : 'Current Seasonal Tip:'}</strong>
+              <div style="font-size:0.82rem;margin-top:0.25rem;line-height:1.45">
+                ${isHi ? 'रबी फसलों (गेहूं, सरसों) में पहली सिंचाई के समय संतुलित यूरिया और जिंक का प्रयोग करें। कीटों के शुरुआती लक्षण दिखने पर तुरंत जैविक नीम तेल का छिड़काव करें।' : 'For Rabi crops (wheat, mustard), apply balanced nitrogen and zinc during initial crown-root irrigation. Monitor leaf undersides regularly for early aphid activity.'}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -73,61 +88,6 @@ export function renderSettingsPage() {
   });
 
   page.querySelector('#change-lang-btn').addEventListener('click', () => navigate('/language'));
-
-  // Gemini API key status and save handlers
-  const statusBadge = page.querySelector('#gemini-key-status-badge');
-  const keyInput = page.querySelector('#gemini-key-input');
-  const saveKeyBtn = page.querySelector('#save-gemini-key-btn');
-
-  async function checkKeyStatus() {
-    try {
-      const res = await fetch(`${getApiBaseUrl()}/api/settings/gemini-key-status`, { headers: getAuthHeaders() });
-      const json = await res.json();
-      if (json.hasStoredKey) {
-        statusBadge.textContent = '🟢 User API Key Active (Encrypted)';
-        statusBadge.style.color = 'var(--green-500)';
-      } else if (json.usingServerKey) {
-        statusBadge.textContent = '🟢 Live Gemini Key Configured & Active';
-        statusBadge.style.color = 'var(--green-500)';
-      } else {
-        statusBadge.textContent = '🔴 No API Key Configured (Live API Key Required)';
-        statusBadge.style.color = 'var(--red-400)';
-      }
-    } catch {
-      statusBadge.textContent = '⚠️ Could not verify key status';
-    }
-  }
-  checkKeyStatus();
-
-  saveKeyBtn?.addEventListener('click', async () => {
-    const key = keyInput.value.trim();
-    if ((!key.startsWith('AIza') && !key.startsWith('AQ.')) || key.length < 25) {
-      showToast('Please enter a valid Google Gemini API Key (starts with AIza or AQ...)', 'error');
-      return;
-    }
-    try {
-      saveKeyBtn.disabled = true;
-      saveKeyBtn.textContent = 'Saving...';
-      const res = await fetch(`${getApiBaseUrl()}/api/settings/gemini-key`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ apiKey: key })
-      });
-      const json = await res.json();
-      if (json.ok || json.saved) {
-        showToast('Gemini API key encrypted and saved securely!', 'success');
-        keyInput.value = '';
-        checkKeyStatus();
-      } else {
-        showToast(json.message || 'Failed to save key', 'error');
-      }
-    } catch (err) {
-      showToast('Network error saving API key', 'error');
-    } finally {
-      saveKeyBtn.disabled = false;
-      saveKeyBtn.textContent = 'Save Key';
-    }
-  });
 
   page.querySelector('#clear-data-btn').addEventListener('click', () => {
     if (confirm(t('confirmClearAllData'))) {

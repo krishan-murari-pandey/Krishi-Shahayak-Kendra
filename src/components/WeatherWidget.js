@@ -116,7 +116,7 @@ export function createWeatherWidget({ title = null } = {}) {
               <div class="f-date">${d.date}</div>
               <div class="f-icon">${d.icon}</div>
               <div class="f-temp">${d.maxTemp}° / ${d.minTemp}°C</div>
-              <div class="f-rain">${d.precipitation > 0 ? `💧 ${d.precipitation}mm` : '☀️ Dry'}</div>
+              <div class="f-rain">${d.precipitation > 0 ? `💧 ${d.precipitation}mm` : (d.desc || (lang === 'hi' ? 'शुष्क' : 'Dry'))}</div>
             </div>
           `).join('')}
         </div>

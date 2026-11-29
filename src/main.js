@@ -34,6 +34,7 @@ import { renderGovSchemes } from './pages/GovSchemes.js';
 import { renderAdminDashboard } from './pages/AdminDashboard.js';
 import { renderWeatherPage } from './pages/WeatherPage.js';
 import { renderKnowledgePage } from './pages/KnowledgePage.js';
+import { renderServicesPage } from './pages/ServicesPage.js';
 
 // Initialize
 initializeTranslationCache();
@@ -92,7 +93,7 @@ registerRoute('/auth', (params) => {
 registerRoute('/language', requireAuth(renderLanguagePage));
 registerRoute('/seller', requireAuth((params) => renderSellerDashboard(params), 'seller'));
 registerRoute('/seller-profile', requireAuth((params) => renderSellerProfile(params)));
-registerRoute('/buyer', requireAuth((params) => renderBuyerDashboard(params), 'buyer'));
+registerRoute('/buyer', requireAuth((params) => renderBuyerDashboard(params)));
 registerRoute('/add-product', requireAuth(renderAddProductPage, 'seller'));
 registerRoute('/price-predictor', requireAuth(renderPricePredictorPage));
 registerRoute('/soil-analysis', requireAuth(renderSoilAnalysisPage));
@@ -100,6 +101,8 @@ registerRoute('/disease-detector', requireAuth(renderDiseaseDetectorPage));
 registerRoute('/settings', requireAuth(renderSettingsPage));
 
 // New Feature Routes
+registerRoute('/services', renderServicesPage);
+registerRoute('/#hp-features', renderServicesPage);
 registerRoute('/voice', requireAuth(renderVoiceAssistant));
 registerRoute('/voice-assistant', requireAuth(renderVoiceAssistant));
 registerRoute('/iot', requireAuth(renderIotDashboard));

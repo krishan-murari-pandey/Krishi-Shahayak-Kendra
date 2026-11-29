@@ -43,7 +43,7 @@ export async function renderSellerDashboard() {
   const safeLocation = escapeHtml([user.village, user.district, user.state].filter(Boolean).join(', ') || t('india'));
 
   page.innerHTML = `
-    <div class="container">
+    <div class="container" style="padding-top: 5.5rem;">
       <div class="dashboard-header">
         <div class="dashboard-header-left">
           <h1>${t('welcome')}, ${safeFarmerName}!</h1>
