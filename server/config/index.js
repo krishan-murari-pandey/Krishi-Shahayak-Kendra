@@ -35,6 +35,7 @@ export const VISION_MODEL = process.env.GEMINI_VISION_MODEL || 'gemini-2.5-flash
 
 export const KINDWISE_CROP_HEALTH_ENDPOINT = 'https://crop.kindwise.com/api/v1/identification';
 export const PLANT_ID_HEALTH_ENDPOINT = 'https://api.plant.id/v2/health_assessment';
+export const PLANTNET_API_ENDPOINT = 'https://my-api.plantnet.org/v2/identify/all';
 
 export const GOOGLE_TRANSLATE_WEB_ENDPOINT = 'https://translate.googleapis.com/translate_a/single';
 export const GOOGLE_CLOUD_TRANSLATE_ENDPOINT = 'https://translation.googleapis.com/language/translate/v2';

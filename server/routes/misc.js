@@ -8,7 +8,7 @@ import { requireAuth } from '../middlewares/auth.js';
 import { GOV_SCHEMES, SCHEME_CATEGORIES } from '../data/govSchemes.js';
 import {
   apiSuccess, apiError, getLanguageName, resolveGeminiKey,
-  callGemini, callKindwiseDiseaseApi, localizeDiseaseResult,
+  callGemini, callKindwiseDiseaseApi, callPlantDiseaseApi, localizeDiseaseResult,
   buildPricePrompt, buildPriceImagePrompt, buildSoilPrompt,
   buildDiseasePrompt, buildMarketPrompt, fetchLiveMarketSnapshot,
   fetchProductPriceSuggestion, translateWithGoogle,
@@ -142,17 +142,19 @@ router.post('/predict', async (req, res) => {
 
       if (PLANT_DISEASE_API_KEY) {
         try {
-          const normalized = await callKindwiseDiseaseApi({
+          const normalized = await callPlantDiseaseApi({
             apiKey: PLANT_DISEASE_API_KEY,
             imageBase64,
-            lang
+            mimeType,
+            lang,
+            userId
           });
           if (normalized) {
             const localized = await localizeDiseaseResult(normalized, lang);
-            return apiSuccess(res, localized, 'Disease identified using Kindwise API');
+            return apiSuccess(res, localized, 'Disease identified using Plant AI API');
           }
         } catch (err) {
-          console.warn('[disease-api] Kindwise API call failed:', err?.message);
+          console.warn('[disease-api] Plant AI API call failed:', err?.message);
         }
       }
       prompt = buildDiseasePrompt(languageName);
