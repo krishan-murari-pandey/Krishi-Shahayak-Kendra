@@ -1,8 +1,8 @@
 // ============================================================
-// IoT Service Layer — Real-Time Telemetry & Hardware Sync
+// IoT Service Layer — Real-Time Telemetry, History & Socket.IO
 // ============================================================
-
-import { getAuthHeaders, getApiBaseUrl } from '../store.js';
+import { io } from 'socket.io-client';
+import { getAuthHeaders, getAuthToken, getApiBaseUrl } from '../store.js';
 
 const SERVER = getApiBaseUrl();
 
@@ -10,81 +10,106 @@ const SERVER = getApiBaseUrl();
 export function getIotAlerts(reading, lang = 'en') {
   if (!reading) return [];
   const alerts = [];
+  const isHi = lang === 'hi';
 
-  const messages = {
-    en: {
-      lowMoisture: { level: 'critical', msg: 'Soil moisture is low! Consider running pump for 20-30 minutes.', icon: '💧' },
-      highMoisture: { level: 'warning', msg: 'Soil moisture is high. Avoid watering for next 24 hours.', icon: '🌊' },
-      highTemp: { level: 'warning', msg: 'High soil temperature detected. Mulch fields to reduce heat stress.', icon: '🌡️' },
-      badPhLow: { level: 'critical', msg: 'Soil pH is acidic (< 6.0). Apply lime to correct soil pH.', icon: '⚗️' },
-      badPhHigh: { level: 'warning', msg: 'Soil pH is alkaline (> 7.5). Apply gypsum or sulfur.', icon: '⚗️' },
-      lowBattery: { level: 'warning', msg: 'IoT sensor battery is low. Please charge or replace battery.', icon: '🔋' },
-      pumpOn: { level: 'info', msg: 'Water pump is currently running. Monitor field moisture.', icon: '⚙️' },
-      deviceOffline: { level: 'critical', msg: 'IoT sensor is offline! Check device power and connectivity.', icon: '📡' },
-      lowTank: { level: 'warning', msg: 'Water tank level is low (< 25%). Refill soon to ensure supply.', icon: '🚰' }
-    },
-    hi: {
-      lowMoisture: { level: 'critical', msg: 'मिट्टी की नमी कम है! 20-30 मिनट के लिए मोटर चलाना सही रहेगा।', icon: '💧' },
-      highMoisture: { level: 'warning', msg: 'मिट्टी में नमी ज्यादा है। अगले 24 घंटे पानी मत दें।', icon: '🌊' },
-      highTemp: { level: 'warning', msg: 'मिट्टी का तापमान ज्यादा है। खेत में मल्च लगाएं।', icon: '🌡️' },
-      badPhLow: { level: 'critical', msg: 'मिट्टी का pH अम्लीय है (< 6.0)। चूना (Lime) डालें।', icon: '⚗️' },
-      badPhHigh: { level: 'warning', msg: 'मिट्टी का pH क्षारीय है (> 7.5)। जिप्सम या सल्फर डालें।', icon: '⚗️' },
-      lowBattery: { level: 'warning', msg: 'IoT सेंसर की बैटरी कम है। बैटरी बदलें या चार्ज करें।', icon: '🔋' },
-      pumpOn: { level: 'info', msg: 'पानी की मोटर अभी चल रही है। खेत की नमी देखते रहें।', icon: '⚙️' },
-      deviceOffline: { level: 'critical', msg: 'IoT सेंसर ऑफलाइन है! डिवाइस की बिजली और कनेक्टिविटी जांचें।', icon: '📡' },
-      lowTank: { level: 'warning', msg: 'पानी की टंकी कम है (< 25%)। जल्द भरवाएं।', icon: '🚰' }
-    }
-  };
+  const moisture = reading.moisturePercentage ?? reading.soilMoisture;
+  const soilStatus = reading.soilStatus || (moisture != null ? (moisture <= 35 ? 'DRY' : 'HEALTHY') : 'UNKNOWN');
+  const pumpState = reading.reportedPumpStatus || (typeof reading.pumpStatus === 'boolean' ? (reading.pumpStatus ? 'ON' : 'OFF') : 'UNKNOWN');
+  const diag = reading.deviceDiagnostics || {};
 
-  const m = messages[lang] || messages.en;
+  if (!reading.online) {
+    alerts.push({
+      level: 'critical',
+      icon: '📡',
+      msg: isHi
+        ? 'ESP32 डिवाइस ऑफलाइन है! Wi-Fi, बिजली और सेंसर कनेक्शन जांचें।'
+        : 'ESP32 device is OFFLINE! Check power, Wi-Fi, and sensor connectivity.'
+    });
+  } else if (reading.stale) {
+    alerts.push({
+      level: 'warning',
+      icon: '⏳',
+      msg: isHi
+        ? 'डेटा पुराना (Stale) हो रहा है — डिवाइस से नया अपडेट प्रतीक्षित है।'
+        : 'Telemetry is STALE — waiting for fresh reading from ESP32.'
+    });
+  }
 
-  if (!reading.online) alerts.push(m.deviceOffline);
-  if (reading.soilMoisture < 35) alerts.push(m.lowMoisture);
-  else if (reading.soilMoisture > 75) alerts.push(m.highMoisture);
-  if (reading.soilTemperature > 35) alerts.push(m.highTemp);
-  if (reading.soilPh < 6.0) alerts.push(m.badPhLow);
-  else if (reading.soilPh > 7.5) alerts.push(m.badPhHigh);
-  if (reading.batteryLevel < 20) alerts.push(m.lowBattery);
-  if (reading.pumpStatus) alerts.push(m.pumpOn);
-  if (reading.waterTankLevel < 25) alerts.push(m.lowTank);
+  if (diag.sensorValid === false || soilStatus === 'UNKNOWN') {
+    alerts.push({
+      level: 'critical',
+      icon: '⚠️',
+      msg: diag.lastError
+        ? `${isHi ? 'सेंसर त्रुटि:' : 'Sensor fault:'} ${diag.lastError}`
+        : (isHi ? 'मिट्टी सेंसर रीडिंग अमान्य है! सुरक्षा हेतु पंप बंद है।' : 'Soil sensor reading invalid! Pump safely forced OFF.')
+    });
+  } else if (soilStatus === 'DRY' || (moisture != null && moisture <= 35)) {
+    alerts.push({
+      level: 'critical',
+      icon: '💧',
+      msg: isHi
+        ? `मिट्टी सूखी है (${moisture}%)। ESP32 स्थानीय ऑटो-सिंचाई सक्रिय कर रहा है (अधिकतम 10 सेकंड/चक्र)।`
+        : `Soil is DRY (${moisture}%). ESP32 local safety irrigation triggers automatically (max 10s/cycle).`
+    });
+  }
+
+  if (pumpState === 'ON') {
+    alerts.push({
+      level: 'info',
+      icon: '⚙️',
+      msg: isHi
+        ? 'सिंचाई पंप अभी चालू (ON) है। 10-सेकंड सुरक्षा टाइमर सक्रिय।'
+        : 'Irrigation pump is currently ON. 10-second hardware safety limit active.'
+    });
+  }
+
+  if (diag.lastError && diag.sensorValid !== false) {
+    alerts.push({
+      level: 'warning',
+      icon: '📶',
+      msg: `${isHi ? 'डिवाइस चेतावनी:' : 'Device diagnostic warning:'} ${diag.lastError}`
+    });
+  }
 
   return alerts;
 }
 
 // ---- Farmer Recommendation Messages ----
 export function getIotRecommendation(reading, lang = 'en') {
-  const recs = {
-    en: [],
-    hi: []
-  };
+  if (!reading) return [];
+  const isHi = lang === 'hi';
+  const recs = [];
+  const moisture = reading.moisturePercentage ?? reading.soilMoisture;
+  const diag = reading.deviceDiagnostics || {};
 
-  if (reading.soilMoisture < 35) {
-    recs.en.push('💧 Soil moisture is low. Run motor for 20 minutes now for best results.');
-    recs.hi.push('💧 मिट्टी की नमी कम है। अभी 20 मिनट के लिए मोटर चालू करना सही रहेगा।');
-  }
-  if (reading.soilPh < 5.8) {
-    recs.en.push('🌱 pH is acidic. Add 50kg lime per acre before next plowing.');
-    recs.hi.push('🌱 pH अम्लीय है। अगली जुताई से पहले प्रति एकड़ 50 किलो चूना मिलाएं।');
-  }
-  if (reading.airTemperature > 38) {
-    recs.en.push('🌡️ High heat detected. Consider sprinkler irrigation in the evening.');
-    recs.hi.push('🌡️ तेज गर्मी है। शाम को स्प्रिंकलर से सिंचाई करें।');
-  }
-  if (reading.humidity < 40) {
-    recs.en.push('☁️ Low humidity may cause leaf wilting. Light irrigation recommended.');
-    recs.hi.push('☁️ कम नमी से पत्तियां मुरझा सकती हैं। हल्की सिंचाई करें।');
-  }
-  if (reading.rainfall > 10) {
-    recs.en.push('🌧️ Good rainfall today! No irrigation needed. Monitor field drainage.');
-    recs.hi.push('🌧️ आज अच्छी बारिश हुई! सिंचाई की जरूरत नहीं। खेत में पानी निकासी देखें।');
+  if (diag.sensorValid === false) {
+    recs.push(isHi
+      ? '🔧 मिट्टी नमी सेंसर के तार (GPIO 34, VCC 3.3V, GND) जांचें।'
+      : '🔧 Inspect soil moisture probe wiring on GPIO 34, 3.3V, and GND.');
+    return recs;
   }
 
-  if (recs.en.length === 0) {
-    recs.en.push('✅ All soil parameters look healthy! Continue your current farming practices.');
-    recs.hi.push('✅ सभी मिट्टी के मापदंड ठीक हैं! अपनी मौजूदा खेती जारी रखें।');
+  if (moisture != null && moisture <= 35) {
+    recs.push(isHi
+      ? '💧 मिट्टी की नमी 35% से कम है। पंप 10 सेकंड के सुरक्षित चक्र के बाद 3 सेकंड सोखने की जांच करेगा।'
+      : '💧 Soil moisture is <= 35%. ESP32 runs a 10s max pump cycle followed by a 3s soak check.');
+  } else if (moisture != null && moisture >= 60) {
+    recs.push(isHi
+      ? '✅ मिट्टी में पर्याप्त नमी (≥60%) है। सिंचाई की आवश्यकता नहीं है।'
+      : '✅ Soil moisture is healthy (≥60%). No irrigation needed right now.');
+  } else if (moisture != null) {
+    recs.push(isHi
+      ? '🌿 नमी मध्यम स्तर (35–60%) में है — पंप बंद रहेगा जब तक नमी 35% से नीचे न जाए।'
+      : '🌿 Moisture is in optimal hysteresis band (35–60%) — pump remains OFF until <= 35%.');
   }
 
-  return lang === 'hi' ? recs.hi : recs.en;
+  if (reading.rawADC != null) {
+    recs.push(isHi
+      ? `📊 वर्तमान Raw ADC: ${reading.rawADC} (कैलिब्रेशन: सूखी=3000, गीली=1400)।`
+      : `📊 Current Raw ADC: ${reading.rawADC} (Calibration bounds: Dry=3000, Wet=1400).`);
+  }
+
+  return recs;
 }
 
 // ---- API Functions ----
@@ -95,40 +120,152 @@ export async function fetchIotDevices() {
     const json = await res.json();
     return json.success && Array.isArray(json.data) ? json.data : [];
   } catch (err) {
-    console.warn('[iot] Failed to fetch live IoT devices:', err?.message);
+    console.warn('[iot] Failed to fetch IoT devices:', err?.message);
     return [];
   }
 }
 
-export async function fetchIotReading(deviceId = 'device-001', lang = 'en') {
+export async function registerIotDevice({ deviceId, name, location }) {
+  const res = await fetch(`${SERVER}/api/iot/devices`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ deviceId, name, location, type: 'esp32_soil_irrigation' })
+  });
+  return res.json();
+}
+
+export async function fetchLatestReading(deviceId = '') {
+  const qs = deviceId ? `?deviceId=${encodeURIComponent(deviceId)}` : '';
+  const res = await fetch(`${SERVER}/api/iot/latest${qs}`, { headers: getAuthHeaders() });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  return json.success ? json.data : null;
+}
+
+export async function fetchIotHistory(deviceId = '', limit = 40, page = 1) {
+  const params = new URLSearchParams({ limit: String(limit), page: String(page) });
+  if (deviceId) params.set('deviceId', deviceId);
+  const res = await fetch(`${SERVER}/api/iot/history?${params.toString()}`, { headers: getAuthHeaders() });
+  if (!res.ok) return { readings: [], total: 0 };
+  const json = await res.json();
+  return {
+    readings: json.success && Array.isArray(json.data) ? json.data : [],
+    total: json.pagination?.total || 0,
+    deviceId: json.pagination?.deviceId || deviceId
+  };
+}
+
+export async function fetchDeviceStatus(deviceId = '') {
+  const qs = deviceId ? `?deviceId=${encodeURIComponent(deviceId)}` : '';
+  const res = await fetch(`${SERVER}/api/iot/device-status${qs}`, { headers: getAuthHeaders() });
+  if (!res.ok) return null;
+  const json = await res.json();
+  return json.success ? json.data : null;
+}
+
+export async function fetchIotReading(deviceId = 'esp32-soil-01', lang = 'en') {
   try {
-    const res = await fetch(`${SERVER}/api/iot/readings/${deviceId}`, { headers: getAuthHeaders() });
-    if (res.ok) {
-      const json = await res.json();
-      if (json.success && json.data) {
-        const reading = json.data;
-        return {
-          reading,
-          alerts: getIotAlerts(reading, lang),
-          recommendations: getIotRecommendation(reading, lang),
-          isMock: false
-        };
-      }
+    const reading = await fetchLatestReading(deviceId);
+    if (reading) {
+      return {
+        reading,
+        alerts: getIotAlerts(reading, lang),
+        recommendations: getIotRecommendation(reading, lang),
+        isMock: false
+      };
     }
   } catch (err) {
     console.warn('[iot] Live reading fetch error:', err?.message);
   }
-
-  // Real-time API only: return null reading if hardware has not sent telemetry
-  return {
-    reading: null,
-    alerts: [],
-    recommendations: [],
-    isMock: false
-  };
+  return { reading: null, alerts: [], recommendations: [], isMock: false };
 }
 
-export async function fetchIotAlerts(deviceId = 'device-001', lang = 'en') {
-  const { reading, alerts } = await fetchIotReading(deviceId, lang);
+export async function fetchIotAlerts(deviceId = 'esp32-soil-01', lang = 'en') {
+  const { alerts } = await fetchIotReading(deviceId, lang);
   return alerts;
+}
+
+// ---- Socket.IO Real-Time Subscription ----
+export function connectIotSocket(deviceId, {
+  onReading,
+  onDeviceStatus,
+  onError,
+  onConnectionStateChange
+} = {}) {
+  const token = getAuthToken();
+  if (!token) {
+    onConnectionStateChange?.('UNAUTHENTICATED');
+    return { disconnect: () => {}, subscribe: () => {} };
+  }
+
+  const baseUrl = SERVER || (typeof window !== 'undefined' ? window.location.origin : '');
+  const socket = io(baseUrl, {
+    auth: { token },
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1500,
+    reconnectionDelayMax: 10000
+  });
+
+  let activeSubscribedId = deviceId;
+
+  const subscribeTo = (id) => {
+    if (!id) return;
+    if (activeSubscribedId && activeSubscribedId !== id) {
+      socket.emit('device:unsubscribe', { deviceId: activeSubscribedId });
+    }
+    activeSubscribedId = id;
+    socket.emit('device:subscribe', { deviceId: id });
+  };
+
+  socket.on('connect', () => {
+    onConnectionStateChange?.('CONNECTED');
+    if (activeSubscribedId) {
+      socket.emit('device:subscribe', { deviceId: activeSubscribedId });
+    }
+  });
+
+  socket.on('disconnect', () => {
+    onConnectionStateChange?.('DISCONNECTED');
+  });
+
+  socket.on('connect_error', (err) => {
+    onConnectionStateChange?.('ERROR', err?.message || 'Socket connection failed');
+  });
+
+  socket.io.on('reconnect_attempt', () => {
+    onConnectionStateChange?.('RECONNECTING');
+  });
+
+  socket.on('iot:reading', (payload) => {
+    if (!activeSubscribedId || payload?.deviceId === activeSubscribedId) {
+      onReading?.(payload);
+    }
+  });
+
+  socket.on('iot:device-status', (payload) => {
+    if (!activeSubscribedId || payload?.deviceId === activeSubscribedId) {
+      onDeviceStatus?.(payload);
+    }
+  });
+
+  socket.on('iot:error', (payload) => {
+    if (!activeSubscribedId || payload?.deviceId === activeSubscribedId) {
+      onError?.(payload);
+    }
+  });
+
+  return {
+    subscribe: subscribeTo,
+    disconnect: () => {
+      try {
+        if (activeSubscribedId) socket.emit('device:unsubscribe', { deviceId: activeSubscribedId });
+        socket.disconnect();
+      } catch {
+        // ignore cleanup errors
+      }
+    }
+  };
 }

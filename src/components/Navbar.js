@@ -3,24 +3,35 @@
 // ============================================================
 import { navigate } from '../router.js';
 import { getCurrentUser, logout } from '../store.js';
-import { t, LANGUAGES } from '../i18n/index.js';
+import { t, LANGUAGES, getCurrentLang } from '../i18n/index.js';
 import { showToast } from './Toast.js';
 import { createLanguageSelector } from './LanguageSelector.js';
 import { icon } from './icons.js';
 
 let dropdownOpen = false;
 let mobileMenuOpen = false;
+let globalClickHandler = null;
+let globalKeyHandler = null;
 
 const NAV_LINKS = [
-  { id: 'nav-link-home', labelKey: 'home', href: '#/' },
-  { id: 'nav-link-services', labelKey: 'services', href: '#/services' },
-  { id: 'nav-link-market', labelKey: 'marketplace', href: '#/buyer' },
-  { id: 'nav-link-schemes', labelKey: 'schemes', href: '#/schemes' },
-  { id: 'nav-link-knowledge', labelKey: 'knowledge', href: '#/knowledge' },
-  { id: 'nav-link-weather', labelKey: 'weather', href: '#/weather' },
+  { id: 'nav-link-home', labelKey: 'home', href: '#/', icon: 'home', matchRoutes: ['#/', '#/seller', '#/admin'] },
+  {
+    id: 'nav-link-services',
+    labelKey: 'services',
+    href: '#/services',
+    icon: 'grid',
+    matchRoutes: ['#/services', '#/price-predictor', '#/soil-analysis', '#/disease-detector', '#/iot', '#/iot-dashboard', '#/voice', '#/voice-assistant']
+  },
+  { id: 'nav-link-market', labelKey: 'marketplace', href: '#/buyer', icon: 'store', matchRoutes: ['#/buyer', '#/seller-profile', '#/add-product'] },
+  { id: 'nav-link-schemes', labelKey: 'schemes', href: '#/schemes', icon: 'landmark', matchRoutes: ['#/schemes', '#/gov-schemes'] },
+  { id: 'nav-link-knowledge', labelKey: 'knowledge', href: '#/knowledge', icon: 'book-open', matchRoutes: ['#/knowledge'] },
+  { id: 'nav-link-weather', labelKey: 'weather', href: '#/weather', icon: 'cloud-sun', matchRoutes: ['#/weather'] },
 ];
 
 export function renderNavbar() {
+  dropdownOpen = false;
+  mobileMenuOpen = false;
+
   const user = getCurrentUser();
   const nav = document.createElement('nav');
   nav.className = 'navbar';
@@ -28,14 +39,14 @@ export function renderNavbar() {
   nav.innerHTML = `
     <div class="container navbar-container">
       <a class="navbar-brand" href="#/" id="nav-brand">
-        <span class="brand-icon">KS</span>
+        <span class="brand-icon">${icon('sprout', 20)}</span>
         <div class="brand-text">
-          <div>${t('appName')}</div>
+          <div class="brand-title">${t('appName')}</div>
           <div class="brand-sub">${t('brandSubtitle')}</div>
         </div>
       </a>
 
-      <div class="navbar-links">
+      <div class="navbar-links" role="menubar">
         ${renderNavLinks()}
       </div>
 
@@ -78,16 +89,17 @@ export function renderNavbar() {
 function renderNavLinks(kind = 'desktop') {
   return NAV_LINKS.map((link) => `
     <a href="${link.href}" class="nav-link ${kind === 'mobile' ? 'nav-link-mobile' : ''}" id="${kind === 'mobile' ? `${link.id}-mobile` : link.id}">
-      ${t(link.labelKey)}
+      <span class="nav-link-icon">${icon(link.icon, 16)}</span>
+      <span class="nav-link-label">${t(link.labelKey)}</span>
     </a>
   `).join('');
 }
 
 function wireCommonEvents(nav, user) {
-  nav.querySelector('#nav-brand').addEventListener('click', (event) => {
+  nav.querySelector('#nav-brand')?.addEventListener('click', (event) => {
     event.preventDefault();
     if (user) {
-      navigate(user.role === 'seller' ? '/seller' : '/buyer');
+      navigate(user.role === 'admin' ? '/admin' : user.role === 'seller' ? '/seller' : '/buyer');
     } else {
       navigate('/');
     }
@@ -104,7 +116,7 @@ function wireCommonEvents(nav, user) {
   }
 
   nav.querySelectorAll('.nav-link-mobile').forEach((link) => {
-    link.addEventListener('click', closeMobileMenu);
+    link.addEventListener('click', () => closeMobileMenu());
   });
 
   const themeToggles = nav.querySelectorAll('[data-theme-toggle]');
@@ -137,24 +149,46 @@ function wireDropdownEvents(nav, user) {
   const avatar = nav.querySelector('#nav-avatar');
   const dropdown = nav.querySelector('#nav-dropdown');
 
+  const closeDropdown = () => {
+    dropdownOpen = false;
+    if (dropdown) dropdown.style.display = 'none';
+    avatar?.setAttribute('aria-expanded', 'false');
+  };
+
   avatar?.addEventListener('click', (event) => {
     event.stopPropagation();
     dropdownOpen = !dropdownOpen;
-    dropdown.style.display = dropdownOpen ? 'block' : 'none';
+    if (dropdown) dropdown.style.display = dropdownOpen ? 'block' : 'none';
+    avatar.setAttribute('aria-expanded', dropdownOpen ? 'true' : 'false');
   });
 
-  document.addEventListener('click', () => {
-    dropdownOpen = false;
-    if (dropdown) dropdown.style.display = 'none';
-  }, { once: false });
+  if (globalClickHandler) document.removeEventListener('click', globalClickHandler);
+  globalClickHandler = (event) => {
+    if (nav.isConnected && !nav.querySelector('.navbar-menu')?.contains(event.target)) {
+      closeDropdown();
+    }
+  };
+  document.addEventListener('click', globalClickHandler);
 
-  nav.querySelector('#nav-settings')?.addEventListener('click', () => navigate('/settings'));
-  nav.querySelector('#nav-lang')?.addEventListener('click', () => navigate('/language'));
-  nav.querySelector('#nav-ai-query')?.addEventListener('click', () => navigate('/price-predictor'));
+  if (globalKeyHandler) document.removeEventListener('keydown', globalKeyHandler);
+  globalKeyHandler = (event) => {
+    if (event.key === 'Escape') {
+      closeDropdown();
+      closeMobileMenu();
+    }
+  };
+  document.addEventListener('keydown', globalKeyHandler);
+
+  nav.querySelector('#nav-settings')?.addEventListener('click', () => { closeDropdown(); navigate('/settings'); });
+  nav.querySelector('#nav-lang')?.addEventListener('click', () => { closeDropdown(); navigate('/language'); });
+  nav.querySelector('#nav-iot')?.addEventListener('click', () => { closeDropdown(); navigate('/iot'); });
+  nav.querySelector('#nav-ai-query')?.addEventListener('click', () => { closeDropdown(); navigate('/services'); });
   nav.querySelector('#nav-dashboard')?.addEventListener('click', () => {
-    navigate(user.role === 'seller' ? '/seller' : '/buyer');
+    closeDropdown();
+    navigate(user.role === 'admin' ? '/admin' : user.role === 'seller' ? '/seller' : '/buyer');
   });
   nav.querySelector('#nav-logout')?.addEventListener('click', () => {
+    closeDropdown();
     logout();
     showToast(t('loggedOutSuccessfully'), 'success');
     navigate('/');
@@ -162,7 +196,11 @@ function wireDropdownEvents(nav, user) {
 
   nav.querySelector('#nav-mobile-dashboard')?.addEventListener('click', () => {
     closeMobileMenu();
-    navigate(user.role === 'seller' ? '/seller' : '/buyer');
+    navigate(user.role === 'admin' ? '/admin' : user.role === 'seller' ? '/seller' : '/buyer');
+  });
+  nav.querySelector('#nav-mobile-iot')?.addEventListener('click', () => {
+    closeMobileMenu();
+    navigate('/iot');
   });
   nav.querySelector('#nav-mobile-settings')?.addEventListener('click', () => {
     closeMobileMenu();
@@ -196,10 +234,10 @@ function wireMobileMenu(nav) {
 
   const close = () => {
     mobileMenuOpen = false;
-    drawer.classList.remove('open');
-    drawer.setAttribute('aria-hidden', 'true');
-    backdrop.hidden = true;
-    toggle.setAttribute('aria-expanded', 'false');
+    drawer?.classList.remove('open');
+    drawer?.setAttribute('aria-hidden', 'true');
+    if (backdrop) backdrop.hidden = true;
+    toggle?.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('body-lock');
   };
 
@@ -210,8 +248,6 @@ function wireMobileMenu(nav) {
   nav.querySelector('#nav-mobile-close')?.addEventListener('click', close);
   backdrop?.addEventListener('click', close);
 
-  window.addEventListener('hashchange', close, { once: false });
-
   closeMobileMenu = close;
 }
 
@@ -219,15 +255,13 @@ let closeMobileMenu = () => {};
 
 function highlightActiveLinks(nav) {
   const hash = (window.location.hash || '#/').split('?')[0];
-  nav.querySelectorAll('.nav-link').forEach((link) => {
-    link.classList.remove('active');
-    const href = (link.getAttribute('href') || '').split('?')[0];
-    if (!href) return;
-    if (href === '#/' && hash === '#/') {
-      link.classList.add('active');
-    } else if (href !== '#/' && (hash === href || hash.startsWith(href + '/'))) {
-      link.classList.add('active');
-    }
+  NAV_LINKS.forEach((linkDef) => {
+    const isMatch = linkDef.matchRoutes.some((route) => {
+      if (route === '#/') return hash === '#/' || hash === '';
+      return hash === route || hash.startsWith(`${route}/`);
+    });
+    nav.querySelector(`#${linkDef.id}`)?.classList.toggle('active', isMatch);
+    nav.querySelector(`#${linkDef.id}-mobile`)?.classList.toggle('active', isMatch);
   });
 }
 
@@ -237,23 +271,30 @@ function renderUserMenu(user) {
     : '?';
   const langInfo = LANGUAGES.find((lang) => lang.code === (user.language || 'en'));
   const themeIcon = getThemeIcon();
+  const isHi = getCurrentLang() === 'hi';
+  const roleLabel = user.role === 'admin'
+    ? (isHi ? 'प्रशासक' : 'ADMIN')
+    : user.role === 'seller'
+      ? t('seller')
+      : t('buyer');
 
   return `
-    <div class="navbar-user" style="display:flex;align-items:center;gap:1rem;flex-shrink:0">
-      <button class="btn-theme-toggle" type="button" data-theme-toggle title="${t('toggleTheme')}">${themeIcon}</button>
-      <div class="user-info" style="white-space:nowrap;line-height:1.25;text-align:right">
-        <div class="user-name" style="white-space:nowrap">${user.name || t('user')}</div>
-        <div class="user-role" style="white-space:nowrap">${user.role === 'seller' ? t('seller') : t('buyer')}</div>
+    <div class="navbar-user">
+      <button class="btn-theme-toggle" type="button" data-theme-toggle title="${t('toggleTheme')}" aria-label="${t('toggleTheme')}">${themeIcon}</button>
+      <div class="user-info">
+        <div class="user-name">${user.name || t('user')}</div>
+        <div class="user-role">${roleLabel}</div>
       </div>
       <div class="navbar-menu">
-        <button class="navbar-avatar" id="nav-avatar" title="${t('menu')}" type="button">${initials}</button>
+        <button class="navbar-avatar" id="nav-avatar" title="${t('menu')}" aria-haspopup="true" aria-expanded="false" type="button">${initials}</button>
         <div class="navbar-dropdown" id="nav-dropdown" style="display:none;">
-          <button class="dropdown-item" id="nav-dashboard"><span>${t('dashboard')}</span></button>
-          <button class="dropdown-item" id="nav-ai-query"><span>${t('aiAssistantTitle')}</span></button>
-          <button class="dropdown-item" id="nav-lang"><span>${langInfo?.flag || ''}</span> ${t('language')} - ${langInfo?.native || 'English'}</button>
-          <button class="dropdown-item" id="nav-settings"><span>${t('settings')}</span></button>
+          <button class="dropdown-item" id="nav-dashboard" type="button">${icon('layout-dashboard', 16)}<span>${t('dashboard')}</span></button>
+          <button class="dropdown-item" id="nav-iot" type="button">${icon('cpu', 16)}<span>${isHi ? 'स्मार्ट IoT निगरानी' : 'Smart IoT Monitor'}</span></button>
+          <button class="dropdown-item" id="nav-ai-query" type="button">${icon('grid', 16)}<span>${t('services')}</span></button>
+          <button class="dropdown-item" id="nav-lang" type="button">${icon('globe', 16)}<span>${langInfo?.flag || ''} ${t('language')} (${langInfo?.native || 'English'})</span></button>
+          <button class="dropdown-item" id="nav-settings" type="button">${icon('settings', 16)}<span>${t('settings')}</span></button>
           <div class="dropdown-divider"></div>
-          <button class="dropdown-item danger" id="nav-logout"><span>${t('logout')}</span></button>
+          <button class="dropdown-item danger" id="nav-logout" type="button">${icon('log-out', 16)}<span>${t('logout')}</span></button>
         </div>
       </div>
     </div>
@@ -264,26 +305,28 @@ function renderGuestMenu() {
   const themeIcon = getThemeIcon();
   return `
     <div id="nav-lang-selector-container"></div>
-    <button class="btn-theme-toggle" type="button" data-theme-toggle title="${t('toggleTheme')}">${themeIcon}</button>
+    <button class="btn-theme-toggle" type="button" data-theme-toggle title="${t('toggleTheme')}" aria-label="${t('toggleTheme')}">${themeIcon}</button>
     <button class="btn btn-ghost btn-sm navbar-auth-btn" id="nav-login">${t('login')}</button>
     <button class="btn btn-primary btn-sm navbar-auth-btn" id="nav-register">${t('register')}</button>
   `;
 }
 
 function renderMobileUserActions(user) {
+  const isHi = getCurrentLang() === 'hi';
   return `
     <div class="navbar-mobile-user-card">
       <strong>${user.name || t('user')}</strong>
-      <span>${user.role === 'seller' ? t('seller') : t('buyer')}</span>
+      <span>${user.role === 'admin' ? 'ADMIN' : user.role === 'seller' ? t('seller') : t('buyer')}</span>
     </div>
     <div class="navbar-mobile-tools">
       <div id="nav-mobile-lang-selector"></div>
       <button class="btn-theme-toggle btn-theme-toggle-block" type="button" data-theme-toggle>${getThemeIcon()} ${t('toggleTheme')}</button>
     </div>
-    <button class="dropdown-item" id="nav-mobile-dashboard" type="button">${t('dashboard')}</button>
-    <button class="dropdown-item" id="nav-mobile-language" type="button">${t('language')}</button>
-    <button class="dropdown-item" id="nav-mobile-settings" type="button">${t('settings')}</button>
-    <button class="dropdown-item danger" id="nav-mobile-logout" type="button">${t('logout')}</button>
+    <button class="dropdown-item" id="nav-mobile-dashboard" type="button">${icon('layout-dashboard', 16)}<span>${t('dashboard')}</span></button>
+    <button class="dropdown-item" id="nav-mobile-iot" type="button">${icon('cpu', 16)}<span>${isHi ? 'स्मार्ट IoT निगरानी' : 'Smart IoT Monitor'}</span></button>
+    <button class="dropdown-item" id="nav-mobile-language" type="button">${icon('globe', 16)}<span>${t('language')}</span></button>
+    <button class="dropdown-item" id="nav-mobile-settings" type="button">${icon('settings', 16)}<span>${t('settings')}</span></button>
+    <button class="dropdown-item danger" id="nav-mobile-logout" type="button">${icon('log-out', 16)}<span>${t('logout')}</span></button>
   `;
 }
 

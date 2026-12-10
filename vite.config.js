@@ -21,6 +21,12 @@ function createApiProxy(target) {
           console.log(`[vite-proxy] ${req.method} ${req.url} -> ${target}${req.url}`);
         });
       }
+    },
+    '/socket.io': {
+      target,
+      changeOrigin: true,
+      secure: false,
+      ws: true
     }
   };
 }

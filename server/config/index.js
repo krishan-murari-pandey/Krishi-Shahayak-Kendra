@@ -56,6 +56,11 @@ export const LIVE_MARKET_SNAPSHOT_ENDPOINT = String(
 
 export const LIVE_MARKET_API_BASE_URL = String(process.env.LIVE_MARKET_API_BASE_URL || '').trim();
 
+export const IOT_DEVICE_SECRET = String(process.env.IOT_DEVICE_SECRET || '').trim();
+export const IOT_DEVICE_TOKENS = String(process.env.IOT_DEVICE_TOKENS || '').trim();
+export const IOT_STALE_TIMEOUT_MS = Math.max(5000, Number(process.env.IOT_STALE_TIMEOUT_MS) || 20000);
+export const IOT_OFFLINE_TIMEOUT_MS = Math.max(15000, Number(process.env.IOT_OFFLINE_TIMEOUT_MS) || 45000);
+
 export const LANGUAGE_NAME_MAP = {
   en: 'English', hi: 'Hindi', pa: 'Punjabi', mr: 'Marathi', bn: 'Bengali',
   te: 'Telugu', ta: 'Tamil', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam',

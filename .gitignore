@@ -30,6 +30,10 @@ dist-ssr
 .env
 .env.*
 !.env.example
+iot_config.py
+iot_secrets.py
+__pycache__/
+*.pyc
 
 # Backend local key store
 server/data/*.json

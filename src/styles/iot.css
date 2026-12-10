@@ -345,3 +345,282 @@ body.night-mode .chip-offline {
   color: #f87171 !important;
 }
 
+/* ============================================================
+   Enhanced Real-Time Telemetry, Charts & Diagnostics Styles
+   ============================================================ */
+
+.iot-device-badge.stale {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.iot-device-badge.stale .device-dot {
+  background: #f59e0b;
+}
+
+.iot-device-badge.offline .device-dot {
+  background: #ef4444;
+  animation: none;
+}
+
+.iot-socket-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-full);
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--glass-bg);
+  border: var(--glass-border);
+  color: var(--text-secondary);
+}
+
+.iot-socket-badge.connected {
+  border-color: rgba(34, 197, 94, 0.4);
+  background: rgba(34, 197, 94, 0.1);
+  color: #166534;
+}
+
+.iot-socket-badge.reconnecting {
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.1);
+  color: #92400e;
+}
+
+.iot-socket-badge.disconnected {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.1);
+  color: #991b1b;
+}
+
+.iot-register-panel {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.iot-register-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.iot-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.iot-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.95rem;
+  border-radius: var(--radius-full);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 0.3rem 0;
+}
+
+.badge-healthy, .badge-pump-off {
+  background: rgba(34, 197, 94, 0.14);
+  color: #166534;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.badge-dry {
+  background: rgba(239, 68, 68, 0.14);
+  color: #991b1b;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.badge-pump-on {
+  background: rgba(245, 158, 11, 0.18);
+  color: #92400e;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.badge-stale {
+  background: rgba(245, 158, 11, 0.15);
+  color: #92400e;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+}
+
+.badge-unknown {
+  background: rgba(100, 116, 139, 0.15);
+  color: var(--text-secondary);
+  border: 1px solid rgba(100, 116, 139, 0.35);
+}
+
+.iot-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.iot-chart-card, .iot-diagnostics-card, .iot-table-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+}
+
+.iot-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.iot-chart-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.chart-legend-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.iot-canvas-wrap {
+  width: 100%;
+  height: 220px;
+  position: relative;
+}
+
+.iot-canvas-wrap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.iot-bottom-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.iot-bottom-grid .iot-recommendations {
+  margin-bottom: 0;
+}
+
+.diag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 0.75rem;
+}
+
+.diag-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-md);
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid var(--border);
+}
+
+.diag-item span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.diag-item strong {
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+.diag-error-note {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #b91c1c;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.iot-table-card {
+  margin-bottom: 1.5rem;
+}
+
+.iot-table-scroll {
+  overflow-x: auto;
+}
+
+.iot-readings-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.iot-readings-table th,
+.iot-readings-table td {
+  padding: 0.65rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.iot-readings-table th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.mini-pill {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.pill-healthy, .pill-off { background: rgba(34, 197, 94, 0.14); color: #166534; }
+.pill-dry { background: rgba(239, 68, 68, 0.14); color: #991b1b; }
+.pill-on { background: rgba(245, 158, 11, 0.18); color: #92400e; }
+.pill-unknown { background: rgba(100, 116, 139, 0.16); color: var(--text-secondary); }
+
+body.night-mode .iot-socket-badge.connected,
+body.night-mode .badge-healthy,
+body.night-mode .badge-pump-off,
+body.night-mode .pill-healthy,
+body.night-mode .pill-off {
+  color: #86efac !important;
+}
+
+body.night-mode .iot-socket-badge.disconnected,
+body.night-mode .badge-dry,
+body.night-mode .pill-dry,
+body.night-mode .diag-error-note {
+  color: #fca5a5 !important;
+}
+
+body.night-mode .iot-socket-badge.reconnecting,
+body.night-mode .badge-pump-on,
+body.night-mode .badge-stale,
+body.night-mode .pill-on {
+  color: #fde68a !important;
+}
+

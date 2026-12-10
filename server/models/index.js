@@ -75,16 +75,29 @@ const iotDeviceSchema = new mongoose.Schema({
   deviceId: { type: String, required: true, unique: true, index: true },
   name: String,
   location: String,
-  type: { type: String, default: 'soil_weather' },
+  type: { type: String, default: 'esp32_soil_irrigation' },
   deviceToken: { type: String, index: true },
   online: { type: Boolean, default: false },
+  lastStatus: { type: String, enum: ['ONLINE', 'OFFLINE'], default: 'OFFLINE' },
   lastSeen: Date,
+  lastReadingAt: Date,
+  lastDiagnostics: { type: mongoose.Schema.Types.Mixed, default: {} },
+  firmwareVersion: String,
+  calibration: { type: mongoose.Schema.Types.Mixed, default: {} },
   installedAt: { type: Date, default: Date.now }
 });
+
+iotDeviceSchema.index({ farmerId: 1, deviceId: 1 });
 
 const iotReadingSchema = new mongoose.Schema({
   deviceId: { type: String, required: true, index: true },
   farmerId: { type: String, index: true },
+  rawADC: { type: Number, min: 0, max: 4095 },
+  moisturePercentage: { type: Number, min: 0, max: 100 },
+  soilStatus: { type: String, enum: ['DRY', 'HEALTHY', 'UNKNOWN'], default: 'UNKNOWN' },
+  reportedPumpStatus: { type: String, enum: ['ON', 'OFF', 'UNKNOWN'], default: 'UNKNOWN' },
+  deviceDiagnostics: { type: mongoose.Schema.Types.Mixed, default: {} },
+  // Legacy / optional environmental fields kept for backward compatibility
   soilMoisture: Number,
   soilTemperature: Number,
   airTemperature: Number,
@@ -98,6 +111,9 @@ const iotReadingSchema = new mongoose.Schema({
   timestamp: { type: Date, default: Date.now, index: -1 }
 });
 
+// Compound indexes for fast per-device & per-farmer latest/history queries
+iotReadingSchema.index({ deviceId: 1, timestamp: -1 });
+iotReadingSchema.index({ farmerId: 1, timestamp: -1 });
 // TTL index to automatically prune raw telemetry older than 90 days
 iotReadingSchema.index({ timestamp: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 });
 

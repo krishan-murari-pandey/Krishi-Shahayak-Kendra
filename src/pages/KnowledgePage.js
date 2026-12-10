@@ -1,37 +1,86 @@
 // ============================================================
 // Knowledge Hub Page — Krishi Sahayak Kendra
-// Comprehensive agricultural knowledge base, crop guides & best practices
+// Farmer-friendly agricultural knowledge base, TTS audio & Ask Krishi AI
 // ============================================================
-import { navigate } from '../router.js';
 import { t, getCurrentLang } from '../i18n/index.js';
 import { renderNavbar } from '../components/Navbar.js';
 import { getApiBaseUrl } from '../store.js';
+import { icon } from '../components/icons.js';
+
+function escapeHtml(str) {
+  if (typeof str !== 'string') return '';
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+const QUICK_AI_PROMPTS = {
+  en: [
+    'When to apply first irrigation in wheat?',
+    'How to prepare organic Neem spray for pests?',
+    'Best fertilizer schedule for paddy crop?',
+    'How to improve acidic soil pH naturally?'
+  ],
+  hi: [
+    'गेहूं में पहली सिंचाई कब करें?',
+    'फसल के कीटों के लिए जैविक नीम स्प्रे कैसे बनाएं?',
+    'धान की फसल में खाद कब और कितनी डालें?',
+    'सरसों में माहू कीट की रोकथाम कैसे करें?'
+  ]
+};
 
 const KNOWLEDGE_TOPICS = [
   {
     id: 'crop-calendar',
     category: 'calendar',
     icon: '🗓️',
+    badge: { en: 'Sowing Guide', hi: 'बुवाई कैलेंडर' },
     title: {
       en: 'Indian Crop Seasons & Sowing Calendar',
       hi: 'भारतीय फसल मौसम एवं बुवाई कैलेंडर'
     },
     summary: {
-      en: 'Understand Kharif, Rabi, and Zaid seasons, optimum sowing dates, and ideal harvesting windows.',
-      hi: 'खरीफ, रबी और जायद फसलों की सही बुवाई तिथियां, खाद प्रबंधन और कटाई का समय।'
+      en: 'Optimum sowing windows, seed treatment, and harvesting timelines for Kharif, Rabi, and Zaid crops.',
+      hi: 'खरीफ, रबी और जायद फसलों की सही बुवाई तिथियां, बीज उपचार और कटाई का समय।'
     },
     details: {
       en: [
-        'Kharif (Monsoon): Sown in June–July with monsoon onset (Paddy, Maize, Cotton, Soybean, Groundnut). Harvested in September–October.',
-        'Rabi (Winter): Sown in October–November as temperatures drop (Wheat, Mustard, Gram/Chana, Barley, Peas). Harvested in March–April.',
-        'Zaid (Summer): Sown in March–April between Rabi and Kharif (Watermelon, Cucumber, Muskmelon, Bitter Gourd, Fodder crops). Harvested in May–June.',
-        'Seed Treatment: Always treat seeds with Trichoderma viride (4-5g/kg) or Rhizobium before sowing to prevent seed-borne diseases.'
+        'Kharif (Monsoon): Sow June–July (Paddy, Maize, Cotton, Soybean, Groundnut). Harvest Sept–Oct.',
+        'Rabi (Winter): Sow Oct–Nov (Wheat, Mustard, Gram/Chana, Barley, Peas). Harvest March–April.',
+        'Zaid (Summer): Sow March–April (Watermelon, Cucumber, Moong, Fodder). Harvest May–June.',
+        'Seed Treatment: Coat seeds with Trichoderma viride (4–5g/kg) or Rhizobium before sowing to prevent root rot.'
       ],
       hi: [
-        'खरीफ (मानसून): जून-जुलाई में मानसूनी बारिश के साथ बुवाई (धान, मक्का, कपास, सोयाबीन, मूंगफली)। सितंबर-अक्टूबर में कटाई।',
-        'रबी (सर्दियां): अक्टूबर-नवंबर में तापमान गिरने पर बुवाई (गेहूं, सरसों, चना, जौ, मटर)। मार्च-अप्रैल में कटाई।',
-        'जायद (गर्मी): मार्च-अप्रैल में बुवाई (तरबूज, खीरा, खरबूजा, करेला, मूंग, हरा चारा)। मई-जून में कटाई।',
-        'बीज उपचार: बुवाई से पहले बीजों को ट्राइकोडर्मा विरिडी (4-5 ग्राम/किग्रा) या राइजोबियम से अवश्य उपचारित करें।'
+        'खरीफ (मानसून): जून–जुलाई में बुवाई (धान, मक्का, कपास, सोयाबीन, मूंगफली)। सितंबर–अक्टूबर में कटाई।',
+        'रबी (सर्दियां): अक्टूबर–नवंबर में बुवाई (गेहूं, सरसों, चना, जौ, मटर)। मार्च–अप्रैल में कटाई।',
+        'जायद (गर्मी): मार्च–अप्रैल में बुवाई (तरबूज, खीरा, मूंग, हरा चारा)। मई–जून में कटाई।',
+        'बीज उपचार: बुवाई से पहले बीजों को ट्राइकोडर्मा विरिडी (4–5 ग्राम/किग्रा) से अवश्य उपचारित करें।'
+      ]
+    }
+  },
+  {
+    id: 'major-crops-guide',
+    category: 'calendar',
+    icon: '🌾',
+    badge: { en: 'Crop Reference', hi: 'प्रमुख फसलें' },
+    title: {
+      en: 'Major Crops: Seed Rate & Critical Stages',
+      hi: 'प्रमुख फसलें: बीज दर एवं सिंचाई चरण'
+    },
+    summary: {
+      en: 'Practical per-acre seed rates and critical growth stages for higher grain weight and yield.',
+      hi: 'गेहूं, धान, सरसों और चने के लिए प्रति एकड़ बीज मात्रा और सिंचाई के मुख्य चरण।'
+    },
+    details: {
+      en: [
+        'Wheat: Seed rate 40–45 kg/acre. First irrigation at CRI stage (21–25 days after sowing) is essential.',
+        'Paddy (Rice): Transplant 21–25 day old seedlings; keep 2–5 cm standing water during active tillering.',
+        'Mustard: Seed rate 1.5–2 kg/acre; critical irrigation at pre-flowering (30–35 days) and pod filling.',
+        'Chickpea (Chana): Seed rate 25–30 kg/acre; avoid excess water, light irrigation at pre-flowering.'
+      ],
+      hi: [
+        'गेहूं: बीज दर 40–45 किग्रा/एकड़। बुवाई के 21–25 दिन बाद (CRI अवस्था) पहली सिंचाई अत्यंत जरूरी है।',
+        'धान: 21–25 दिन की पौध रोपें; कल्ले निकलते समय खेत में 2–5 सेमी पानी बनाए रखें।',
+        'सरसों: बीज दर 1.5–2 किग्रा/एकड़; फूल आने से पहले (30–35 दिन) व फली बनते समय सिंचाई करें।',
+        'चना: बीज दर 25–30 किग्रा/एकड़; अधिक पानी से बचें, फूल आने से पहले हल्की सिंचाई करें।'
       ]
     }
   },
@@ -39,26 +88,27 @@ const KNOWLEDGE_TOPICS = [
     id: 'organic-pest',
     category: 'pest',
     icon: '🌿',
+    badge: { en: 'Zero-Chemical', hi: 'जैविक सुरक्षा' },
     title: {
       en: 'Natural & Organic Pest Management',
       hi: 'जैविक एवं प्राकृतिक कीट नियंत्रण'
     },
     summary: {
-      en: 'Low-cost homemade organic sprays like Neem Oil, Dashparni Ark, and Jeevamrut to manage insects without harmful chemicals.',
-      hi: 'नीम तेल, दशपर्णी अर्क और जीवामृत जैसे प्राकृतिक घोल बनाकर हानिकारक रसायनों के बिना कीटों का नियंत्रण करें।'
+      en: 'Low-cost homemade organic sprays like Neem Oil, Jeevamrut, and sticky traps without chemical residue.',
+      hi: 'नीम तेल, जीवामृत और चिपचिपे ट्रैप से कम लागत में फसलों को कीटों से सुरक्षित रखें।'
     },
     details: {
       en: [
-        'Neem Oil Spray: Mix 5ml pure cold-pressed Neem Oil + 1ml mild liquid soap in 1 litre water. Spray early morning or late evening for aphids, whiteflies, and caterpillars.',
-        'Jeevamrut Preparation: 10kg cow dung + 10L cow urine + 2kg jaggery + 2kg gram flour + handful fertile soil in 200L water. Ferment for 48 hours; apply via irrigation.',
-        'Yellow & Blue Sticky Traps: Install 10-12 traps per acre to naturally monitor and trap whiteflies, thrips, and leaf miners.',
-        'Pheromone Traps: Install 5 pheromone traps per acre for early detection and trapping of bollworms and stem borers.'
+        'Neem Oil Spray: Mix 5ml cold-pressed Neem Oil + 1ml mild liquid soap per 1L water; spray at dusk.',
+        'Jeevamrut: Ferment 10kg cow dung + 10L cow urine + 2kg jaggery + 2kg gram flour in 200L water for 48 hours.',
+        'Sticky Traps: Install 10–12 yellow/blue sticky cards per acre to trap whiteflies, aphids, and thrips.',
+        'Pheromone Traps: Place 5 traps/acre for early monitoring of bollworms and stem borers.'
       ],
       hi: [
-        'नीम तेल का छिड़काव: 5 मिली शुद्ध नीम तेल + 1 मिली तरल साबुन 1 लीटर पानी में घोलें। माहू, सफेद मक्खी और सुंडी के लिए सुबह या शाम को छिड़कें।',
-        'जीवामृत निर्माण: 10 किलो देशी गाय का गोबर + 10 लीटर गोमूत्र + 2 किलो गुड़ + 2 किलो बेसन + मुट्ठी भर खेत की मिट्टी को 200 लीटर पानी में 48 घंटे किण्वित करें।',
-        'पीले एवं नीले चिपचिपे ट्रैप: सफेद मक्खी, थ्रिप्स और कीटों को पकड़ने के लिए प्रति एकड़ 10-12 ट्रैप लगाएं।',
-        'फेरोमोन ट्रैप: तना छेदक और इल्लियों की रोकथाम के लिए प्रति एकड़ 5 फेरोमोन ट्रैप लगाएं।'
+        'नीम तेल स्प्रे: 5 मिली नीम तेल + 1 मिली तरल साबुन प्रति लीटर पानी में घोलकर शाम को छिड़काव करें।',
+        'जीवामृत: 10 किलो गोबर + 10 लीटर गोमूत्र + 2 किलो गुड़ + 2 किलो बेसन को 200 लीटर पानी में 48 घंटे सड़ाएं।',
+        'चिपचिपे ट्रैप: सफेद मक्खी, माहू व थ्रिप्स रोकने के लिए प्रति एकड़ 10–12 पीले/नीले कार्ड लगाएं।',
+        'फेरोमोन ट्रैप: तना छेदक व सुंडी की पहचान हेतु प्रति एकड़ 5 ट्रैप लगाएं।'
       ]
     }
   },
@@ -66,26 +116,27 @@ const KNOWLEDGE_TOPICS = [
     id: 'water-management',
     category: 'water',
     icon: '💧',
+    badge: { en: 'Water Saving', hi: 'जल बचत' },
     title: {
       en: 'Smart Water Management & Drip Irrigation',
       hi: 'स्मार्ट जल प्रबंधन एवं ड्रिप सिंचाई'
     },
     summary: {
-      en: 'Save up to 60% water while boosting crop yield with precise drip scheduling and mulching.',
-      hi: 'ड्रिप सिंचाई और मल्चिंग की मदद से 60% तक पानी की बचत करें और फसल पैदावार बढ़ाएं।'
+      en: 'Save up to 60% water while improving root oxygenation through drip scheduling and mulching.',
+      hi: 'ड्रिप सिंचाई और मल्चिंग की मदद से 60% तक पानी बचाएं और फसल पैदावार बढ़ाएं।'
     },
     details: {
       en: [
-        'Drip Irrigation Benefits: Direct delivery of water and dissolved nutrients directly to roots, eliminating evaporation loss and weed growth.',
-        'Mulching: Spread a 25-micron plastic mulch or 3-inch straw layer around root zones to retain soil moisture and regulate ground temperature.',
-        'Irrigation Scheduling: Avoid midday watering. Irrigate during dawn or dusk to minimize evaporative loss.',
-        'Critical Moisture Stages: Ensure sufficient soil moisture during flowering, pod/ear formation, and grain filling stages.'
+        'Drip Irrigation: Delivers water and soluble fertilizers directly to roots, reducing weed growth.',
+        'Mulching: Spread 3-inch paddy straw or 25-micron mulch sheet to lock moisture and cool soil.',
+        'Best Timing: Irrigate early morning or late evening; avoid midday watering to prevent evaporation.',
+        'Critical Moisture: Never skip irrigation during flowering, pollination, and grain-filling stages.'
       ],
       hi: [
-        'ड्रिप सिंचाई के लाभ: पानी और उर्वरक सीधे पौधों की जड़ों तक पहुंचते हैं, जिससे वाष्पीकरण रुकता है और खरपतवार नहीं पनपते।',
-        'मल्चिंग (पलवार): मिट्टी की नमी बनाए रखने और तापमान संतुलित करने के लिए 25 माइक्रोन प्लास्टिक या 3 इंच पुआल की परत बिछाएं।',
-        'सिंचाई का समय: दोपहर की कड़ी धूप में पानी देने से बचें। हमेशा सुबह या शाम के समय सिंचाई करें।',
-        'संवेदनशील अवस्थाएं: फूल आने, दाना बनने और फल विकास के समय खेत में नमी की कमी न होने दें।'
+        'ड्रिप सिंचाई: पानी व घुलनशील खाद सीधे जड़ों तक जाती है और खरपतवार बहुत कम उगते हैं।',
+        'मल्चिंग (पलवार): नमी बचाने व मिट्टी का तापमान नियंत्रित रखने के लिए 3 इंच पुआल या मल्च बिछाएं।',
+        'सही समय: दोपहर की धूप में सिंचाई न करें; हमेशा सुबह जल्दी या शाम के समय पानी दें।',
+        'संवेदनशील अवस्थाएं: फूल आने, दाना भरने और फल बनने के समय नमी की कमी न होने दें।'
       ]
     }
   },
@@ -93,26 +144,27 @@ const KNOWLEDGE_TOPICS = [
     id: 'soil-health',
     category: 'soil',
     icon: '🌱',
+    badge: { en: 'Soil Care', hi: 'मृदा स्वास्थ्य' },
     title: {
-      en: 'Soil Health & Fertilizer Management',
+      en: 'Soil Health & Balanced Fertilizer Use',
       hi: 'मृदा स्वास्थ्य एवं संतुलित उर्वरक प्रबंधन'
     },
     summary: {
-      en: 'Maintain optimum soil pH (6.5–7.5), replenish organic carbon, and practice balanced NPK fertilization.',
-      hi: 'मिट्टी का उचित pH (6.5–7.5) बनाए रखें, जैविक कार्बन बढ़ाएं और संतुलित खाद प्रबंधन अपनाएं।'
+      en: 'Maintain optimum soil pH (6.5–7.5), boost organic carbon, and avoid urea overuse.',
+      hi: 'मिट्टी का उचित pH (6.5–7.5) बनाए रखें, जैविक खाद बढ़ाएं और यूरिया का संतुलित उपयोग करें।'
     },
     details: {
       en: [
-        'Soil Testing: Conduct soil health card tests every 2 years before the sowing season.',
-        'Soil pH Correction: For acidic soils (pH < 6.0), apply agricultural lime; for alkaline/sodic soils (pH > 8.0), apply gypsum.',
-        'Organic Carbon: Apply 4–5 tonnes of well-rotted FYM (Farmyard Manure) or vermicompost per acre annually.',
-        'Green Manuring: Grow and incorporate green manure crops like Dhaincha (Sesbania) or Sunnhemp before planting major crops.'
+        'Soil Health Card: Test soil every 2 years before sowing to tailor N-P-K and zinc doses accurately.',
+        'pH Balance: Add agricultural lime if pH < 6.0 (acidic); add gypsum if pH > 8.0 (alkaline).',
+        'Organic Matter: Mix 4–5 tonnes of well-decomposed FYM or vermicompost per acre every year.',
+        'Green Manuring: Plough Dhaincha or Sunnhemp into soil at 45 days to fix natural nitrogen.'
       ],
       hi: [
-        'मृदा परीक्षण: प्रत्येक 2 वर्ष में बुवाई से पहले अपने खेत की मिट्टी की जांच करवाएं और स्वाइल हेल्थ कार्ड प्राप्त करें।',
-        'pH सुधार: अम्लीय मिट्टी (pH < 6.0) में चूना डालें; क्षारीय मिट्टी (pH > 8.0) में जिप्सम का प्रयोग करें।',
-        'जैविक कार्बन: प्रति वर्ष प्रति एकड़ 4-5 टन सड़ी हुई गोबर की खाद (FYM) या केंचुआ खाद (वर्मीकम्पोस्ट) डालें।',
-        'हरी खाद: मुख्य फसल से पहले ढैंचा या सनई जैसी हरी खाद वाली फसलें उगाकर खेत में पलटें।'
+        'मृदा परीक्षण: हर 2 साल में बुवाई से पहले मिट्टी जांच कराकर संतुलित N-P-K व जिंक का प्रयोग करें।',
+        'pH सुधार: अम्लीय मिट्टी (pH < 6.0) में चूना और क्षारीय मिट्टी (pH > 8.0) में जिप्सम मिलाएं।',
+        'जैविक खाद: प्रति वर्ष 4–5 टन सड़ी गोबर खाद या वर्मीकम्पोस्ट खेत में अवश्य मिलाएं।',
+        'हरी खाद: मुख्य फसल से पहले ढैंचा या सनई उगाकर 45 दिन में खेत में पलट दें।'
       ]
     }
   },
@@ -120,26 +172,29 @@ const KNOWLEDGE_TOPICS = [
     id: 'helpline',
     category: 'helpline',
     icon: '📞',
+    badge: { en: '24x7 Support', hi: 'सरकारी सहायता' },
     title: {
-      en: 'Farmer Helplines & Government Portals',
-      hi: 'किसान हेल्पलाइन एवं सरकारी सहायता केंद्र'
+      en: 'Official Farmer Helplines (Tap to Call)',
+      hi: 'किसान हेल्पलाइन एवं सहायता नंबर (कॉल करें)'
     },
     summary: {
-      en: 'Direct contact numbers for expert agronomist guidance, weather advisories, and welfare scheme support.',
-      hi: 'कृषि विशेषज्ञों, मौसम सलाह और सरकारी योजनाओं की सहायता हेतु आधिकारिक टोल-फ्री संपर्क नंबर।'
+      en: 'Verified Central Government toll-free numbers for crop advisory, PM-KISAN, crop insurance, and e-NAM.',
+      hi: 'कृषि सलाह, पीएम-किसान, फसल बीमा और मंडी सहायता हेतु आधिकारिक टोल-फ्री नंबर।'
     },
+    helplines: [
+      { name: { en: 'Kisan Call Center (22 Languages)', hi: 'किसान कॉल सेंटर (निःशुल्क)' }, phone: '1800-180-1551' },
+      { name: { en: 'PM-KISAN Helpline', hi: 'पीएम-किसान सहायता केंद्र' }, phone: '155261' },
+      { name: { en: 'Fasal Bima Yojana (PMFBY)', hi: 'फसल बीमा दावा सहायता' }, phone: '1800-180-1111' },
+      { name: { en: 'e-NAM Mandi Support', hi: 'ई-नाम (e-NAM) मंडी सहायता' }, phone: '1800-270-0224' }
+    ],
     details: {
       en: [
-        'Kisan Call Center: 1800-180-1551 (Toll-Free, 6:00 AM to 10:00 PM, 22 Indian languages).',
-        'PM-KISAN Helpline: 155261 / 011-24300606 (Direct installment queries).',
-        'Pradhan Mantri Fasal Bima Yojana (PMFBY): 1800-180-1111 (Crop insurance claim assistance).',
-        'National Agriculture Market (e-NAM): 1800-270-0224 (Online mandi trading support).'
+        'Kisan Call Center operates 6:00 AM to 10:00 PM daily in regional languages.',
+        'Keep your Aadhaar, bank passbook, or policy number handy when calling PM-KISAN or PMFBY.'
       ],
       hi: [
-        'किसान कॉल सेंटर: 1800-180-1551 (निःशुल्क टोल-फ्री, सुबह 6 से रात 10 बजे तक, 22 भाषाओं में उपलब्ध)।',
-        'पीएम-किसान हेल्पलाइन: 155261 / 011-24300606 (किस्त एवं बैंक खाते संबंधी सहायता)।',
-        'प्रधानमंत्री फसल बीमा योजना (PMFBY): 1800-180-1111 (फसल नुकसान एवं बीमा दावा सहायता)।',
-        'राष्ट्रीय कृषि बाजार (e-NAM): 1800-270-0224 (ऑनलाइन मंडी बिक्री एवं मूल्य सहायता)।'
+        'किसान कॉल सेंटर रोज़ सुबह 6 बजे से रात 10 बजे तक क्षेत्रीय भाषाओं में उपलब्ध है।',
+        'कॉल करते समय आधार संख्या, किसान आईडी या बीमा पॉलिसी नंबर साथ रखें।'
       ]
     }
   }
@@ -155,6 +210,50 @@ export function renderKnowledgePage() {
 
   let currentCategory = 'all';
   let searchQuery = '';
+  let speakingTopicId = null;
+
+  function stopSpeech() {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    speakingTopicId = null;
+  }
+
+  function speakText(text, topicId, langCode) {
+    if (!('speechSynthesis' in window)) return;
+    if (speakingTopicId === topicId) {
+      stopSpeech();
+      updateListenButtons();
+      return;
+    }
+    stopSpeech();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = langCode === 'hi' ? 'hi-IN' : 'en-IN';
+    utter.rate = 0.95;
+    speakingTopicId = topicId;
+    utter.onend = () => {
+      speakingTopicId = null;
+      updateListenButtons();
+    };
+    utter.onerror = () => {
+      speakingTopicId = null;
+      updateListenButtons();
+    };
+    window.speechSynthesis.speak(utter);
+    updateListenButtons();
+  }
+
+  function updateListenButtons() {
+    const isHi = getCurrentLang() === 'hi';
+    page.querySelectorAll('.knowledge-listen-btn').forEach((btn) => {
+      const id = btn.getAttribute('data-topic-id');
+      const active = speakingTopicId === id;
+      btn.classList.toggle('speaking', active);
+      btn.innerHTML = active
+        ? `⏹️ ${isHi ? 'रोकें' : 'Stop'}`
+        : `🔊 ${isHi ? 'सुनें' : 'Listen'}`;
+    });
+  }
 
   function render() {
     const isHi = getCurrentLang() === 'hi';
@@ -162,110 +261,161 @@ export function renderKnowledgePage() {
 
     const filtered = KNOWLEDGE_TOPICS.filter((topic) => {
       const matchCategory = currentCategory === 'all' || topic.category === currentCategory;
-      const titleText = topic.title[lang] || topic.title.en;
-      const summaryText = topic.summary[lang] || topic.summary.en;
-      const matchSearch = !searchQuery ||
-        titleText.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        summaryText.toLowerCase().includes(searchQuery.toLowerCase());
+      const titleText = (topic.title[lang] || topic.title.en).toLowerCase();
+      const summaryText = (topic.summary[lang] || topic.summary.en).toLowerCase();
+      const detailsText = (topic.details[lang] || topic.details.en).join(' ').toLowerCase();
+      const q = searchQuery.trim().toLowerCase();
+      const matchSearch = !q || titleText.includes(q) || summaryText.includes(q) || detailsText.includes(q);
       return matchCategory && matchSearch;
     });
 
-    page.innerHTML = `
-      <div class="container" style="padding-top:2rem;padding-bottom:3rem">
-        <div class="ai-page-header" style="margin-bottom:1.75rem">
-          <button class="btn btn-ghost btn-sm" id="knowledge-back-btn">${t('back')}</button>
-          <div class="ai-icon-big" style="background:rgba(16,185,129,0.12);color:var(--green-500)">📚</div>
-          <div class="page-title-block">
-            <h1 style="font-size:1.75rem;margin-bottom:0.35rem">
-              ${isHi ? 'कृषि ज्ञान केंद्र (Knowledge Hub)' : 'Agricultural Knowledge Hub'}
-            </h1>
-            <p style="color:var(--text-secondary);font-size:0.95rem;margin:0">
-              ${isHi ? 'भारतीय किसानों के लिए मौसम कैलेंडर, जैविक कीट नियंत्रण, जल प्रबंधन एवं सरकारी हेल्पलाइन।' : 'Essential crop guides, organic pest control, smart irrigation techniques, and government helplines.'}
-            </p>
-          </div>
-        </div>
+    const quickPrompts = QUICK_AI_PROMPTS[lang] || QUICK_AI_PROMPTS.en;
 
-        <!-- Interactive Ask Krishi AI Assistant Bar -->
-        <div class="card" style="margin-bottom:1.5rem;background:linear-gradient(135deg, rgba(34,197,94,0.08) 0%, rgba(59,130,246,0.08) 100%);border:1px solid rgba(34,197,94,0.25);border-radius:12px;padding:1.25rem">
-          <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.75rem">
-            <span style="font-size:1.6rem">🤖</span>
+    page.innerHTML = `
+      <div class="container knowledge-container">
+        <!-- Hero Header -->
+        <div class="knowledge-hero">
+          <div class="knowledge-hero-top">
+            <button class="btn btn-ghost btn-sm" id="knowledge-back-btn" type="button">
+              ${icon('arrow-left', 16)} ${t('back')}
+            </button>
+            <span class="knowledge-hero-pill">
+              ${icon('book-open', 14)} ${isHi ? 'किसान ज्ञान केंद्र' : 'Farmer Advisory Hub'}
+            </span>
+          </div>
+          <div class="knowledge-hero-main">
+            <div class="knowledge-hero-icon">${icon('book-open', 28)}</div>
             <div>
-              <h3 style="margin:0;font-size:1.05rem;color:var(--text-primary)">
-                ${isHi ? 'कृषि AI से सीधे पूछें' : 'Ask Krishi AI Assistant'}
-              </h3>
-              <p style="margin:0;font-size:0.82rem;color:var(--text-secondary)">
-                ${isHi ? 'फसल, खाद, रोग नियंत्रण या सिंचाई पर कोई भी सवाल पूछें' : 'Ask any question about crops, fertilizers, pest control, or irrigation'}
+              <h1 class="knowledge-hero-title">
+                ${isHi ? 'कृषि ज्ञान केंद्र (Knowledge Hub)' : 'Agricultural Knowledge Hub'}
+              </h1>
+              <p class="knowledge-hero-subtitle">
+                ${isHi
+                  ? 'फसल बुवाई कैलेंडर, जैविक कीट उपचार, स्मार्ट सिंचाई और टोल-फ्री किसान हेल्पलाइन — अब सुनने की सुविधा व AI सलाह के साथ।'
+                  : 'Verified Indian crop guides, organic pest recipes, smart irrigation tips, audio playback, and instant Krishi AI answers.'}
               </p>
             </div>
           </div>
-          <form id="ask-ai-form" style="display:flex;gap:0.5rem;flex-wrap:wrap">
-            <input type="text" id="ask-ai-input" class="input" style="flex:1;min-width:260px" placeholder="${isHi ? 'उदा: गेहूं में पहली सिंचाई कब करें? या कपास में कीट नियंत्रण...' : 'e.g., When to do first irrigation in wheat? Or pest control in cotton...'}" />
-            <button type="submit" class="btn btn-primary" id="ask-ai-btn" style="white-space:nowrap">
-              ✨ ${isHi ? 'पूछें' : 'Ask AI'}
-            </button>
-          </form>
-          <div id="ask-ai-answer" style="display:none;margin-top:1rem;padding:1rem;background:var(--surface);border-radius:8px;border-left:4px solid var(--green-600);font-size:0.9rem;line-height:1.6;color:var(--text-primary)"></div>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;margin-bottom:1.5rem">
-          <input
-            type="text"
-            id="knowledge-search"
-            class="input"
-            style="flex:1;min-width:260px"
-            placeholder="${isHi ? '🔍 विषय या फसल खोजें...' : '🔍 Search farming guides...'}"
-            value="${searchQuery}"
-          />
-          <div class="filter-tabs" style="display:flex;gap:0.5rem;flex-wrap:wrap">
-            <button class="btn btn-sm ${currentCategory === 'all' ? 'btn-primary' : 'btn-ghost'}" data-cat="all">
-              ${isHi ? 'सभी विषय' : 'All Topics'}
+        <!-- Interactive Ask Krishi AI Assistant -->
+        <section class="knowledge-ai-card" aria-label="Ask Krishi AI">
+          <div class="knowledge-ai-header">
+            <div class="knowledge-ai-badge">✨</div>
+            <div>
+              <h2>${isHi ? 'कृषि AI विशेषज्ञ से पूछें' : 'Ask Krishi AI Agronomist'}</h2>
+              <p>${isHi ? 'अपनी फसल, खाद, रोग या सिंचाई का सवाल लिखें या नीचे दिए उदाहरण चुनें' : 'Type any farming question in Hindi or English, or tap a quick topic below'}</p>
+            </div>
+          </div>
+
+          <form id="ask-ai-form" class="knowledge-ai-form">
+            <input
+              type="text"
+              id="ask-ai-input"
+              class="form-input knowledge-ai-input"
+              placeholder="${isHi ? 'उदा: गेहूं में पहली सिंचाई कब करें? या सरसों में माहू की दवा...' : 'e.g., Best organic spray for aphids on mustard, or wheat irrigation schedule...'}"
+            />
+            <button type="submit" class="btn btn-primary" id="ask-ai-btn">
+              ✨ ${isHi ? 'AI सलाह पाएं' : 'Ask AI'}
             </button>
-            <button class="btn btn-sm ${currentCategory === 'calendar' ? 'btn-primary' : 'btn-ghost'}" data-cat="calendar">
-              🗓️ ${isHi ? 'फसल कैलेंडर' : 'Crop Calendar'}
+          </form>
+
+          <div class="knowledge-quick-prompts">
+            <span class="quick-prompt-label">${isHi ? 'त्वरित सवाल:' : 'Quick questions:'}</span>
+            ${quickPrompts.map((prompt) => `
+              <button type="button" class="quick-prompt-chip" data-prompt="${escapeHtml(prompt)}">
+                ${escapeHtml(prompt)}
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="ask-ai-answer" class="knowledge-ai-answer" style="display:none"></div>
+        </section>
+
+        <!-- Search & Category Filter Toolbar -->
+        <div class="knowledge-toolbar">
+          <div class="knowledge-search-wrap">
+            <span class="knowledge-search-icon">${icon('search', 17)}</span>
+            <input
+              type="text"
+              id="knowledge-search"
+              class="form-input knowledge-search-input"
+              placeholder="${isHi ? 'विषय, फसल या कीट खोजें...' : 'Search crops, pest control, irrigation, helplines...'}"
+              value="${escapeHtml(searchQuery)}"
+            />
+          </div>
+
+          <div class="knowledge-filter-tabs">
+            <button type="button" class="k-tab ${currentCategory === 'all' ? 'active' : ''}" data-cat="all">
+              ${isHi ? 'सभी विषय' : 'All'} (${KNOWLEDGE_TOPICS.length})
             </button>
-            <button class="btn btn-sm ${currentCategory === 'pest' ? 'btn-primary' : 'btn-ghost'}" data-cat="pest">
+            <button type="button" class="k-tab ${currentCategory === 'calendar' ? 'active' : ''}" data-cat="calendar">
+              🗓️ ${isHi ? 'फसल व बुवाई' : 'Crops & Calendar'}
+            </button>
+            <button type="button" class="k-tab ${currentCategory === 'pest' ? 'active' : ''}" data-cat="pest">
               🌿 ${isHi ? 'कीट नियंत्रण' : 'Pest Control'}
             </button>
-            <button class="btn btn-sm ${currentCategory === 'water' ? 'btn-primary' : 'btn-ghost'}" data-cat="water">
-              💧 ${isHi ? 'जल प्रबंधन' : 'Water'}
+            <button type="button" class="k-tab ${currentCategory === 'water' ? 'active' : ''}" data-cat="water">
+              💧 ${isHi ? 'सिंचाई' : 'Water'}
             </button>
-            <button class="btn btn-sm ${currentCategory === 'soil' ? 'btn-primary' : 'btn-ghost'}" data-cat="soil">
+            <button type="button" class="k-tab ${currentCategory === 'soil' ? 'active' : ''}" data-cat="soil">
               🌱 ${isHi ? 'मिट्टी स्वास्थ्य' : 'Soil Health'}
             </button>
-            <button class="btn btn-sm ${currentCategory === 'helpline' ? 'btn-primary' : 'btn-ghost'}" data-cat="helpline">
+            <button type="button" class="k-tab ${currentCategory === 'helpline' ? 'active' : ''}" data-cat="helpline">
               📞 ${isHi ? 'हेल्पलाइन' : 'Helplines'}
             </button>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:1.25rem">
+        <!-- Guides Grid -->
+        <div class="knowledge-grid">
           ${filtered.length ? filtered.map((topic) => `
-            <div class="card knowledge-card" style="display:flex;flex-direction:column;justify-content:space-between">
-              <div>
-                <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.75rem">
-                  <span style="font-size:1.8rem">${topic.icon}</span>
-                  <h3 style="font-size:1.1rem;margin:0;color:var(--text-primary)">
-                    ${topic.title[lang] || topic.title.en}
-                  </h3>
+            <article class="knowledge-card">
+              <div class="knowledge-card-top">
+                <div class="knowledge-card-title-row">
+                  <span class="knowledge-card-emoji">${topic.icon}</span>
+                  <div>
+                    <span class="knowledge-topic-badge">${escapeHtml(topic.badge[lang] || topic.badge.en)}</span>
+                    <h3>${escapeHtml(topic.title[lang] || topic.title.en)}</h3>
+                  </div>
                 </div>
-                <p style="font-size:0.875rem;color:var(--text-secondary);line-height:1.55;margin-bottom:1rem">
-                  ${topic.summary[lang] || topic.summary.en}
-                </p>
-                <div style="border-top:1px solid var(--border);padding-top:0.75rem">
-                  <h4 style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin:0 0 0.5rem 0">
-                    ${isHi ? 'मुख्य बिंदु एवं सलाह' : 'Key Recommendations'}
-                  </h4>
-                  <ul style="margin:0;padding-left:1.15rem;font-size:0.85rem;color:var(--text-secondary);line-height:1.65">
-                    ${(topic.details[lang] || topic.details.en).map((item) => `<li>${item}</li>`).join('')}
-                  </ul>
-                </div>
+                <button
+                  type="button"
+                  class="knowledge-listen-btn ${speakingTopicId === topic.id ? 'speaking' : ''}"
+                  data-topic-id="${topic.id}"
+                  title="${isHi ? 'ऑडियो सुनें' : 'Listen to guide'}"
+                >
+                  ${speakingTopicId === topic.id ? `⏹️ ${isHi ? 'रोकें' : 'Stop'}` : `🔊 ${isHi ? 'सुनें' : 'Listen'}`}
+                </button>
               </div>
-            </div>
+
+              <p class="knowledge-card-summary">
+                ${escapeHtml(topic.summary[lang] || topic.summary.en)}
+              </p>
+
+              ${topic.helplines?.length ? `
+                <div class="knowledge-helpline-grid">
+                  ${topic.helplines.map((h) => `
+                    <a class="helpline-call-chip" href="tel:${escapeHtml(h.phone.replace(/[^0-9+]/g, ''))}">
+                      <span class="helpline-name">${escapeHtml(h.name[lang] || h.name.en)}</span>
+                      <strong class="helpline-num">📞 ${escapeHtml(h.phone)}</strong>
+                    </a>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              <div class="knowledge-card-points">
+                <h4>${isHi ? 'मुख्य बिंदु एवं व्यावहारिक सलाह' : 'Practical Action Steps'}</h4>
+                <ul>
+                  ${(topic.details[lang] || topic.details.en).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+                </ul>
+              </div>
+            </article>
           `).join('') : `
-            <div class="card" style="grid-column:1/-1;text-align:center;padding:3rem 1rem">
+            <div class="knowledge-empty card">
               <div style="font-size:2.5rem;margin-bottom:0.5rem">🌾</div>
-              <h3>${isHi ? 'कोई जानकारी नहीं मिली' : 'No guides found'}</h3>
-              <p style="color:var(--text-secondary);font-size:0.9rem">${isHi ? 'कृपया अन्य खोज शब्द का प्रयास करें।' : 'Try searching with different keywords.'}</p>
+              <h3>${isHi ? 'कोई जानकारी नहीं मिली' : 'No matching guides found'}</h3>
+              <p>${isHi ? 'कृपया कोई अन्य शब्द खोजें या ऊपर कृषि AI से पूछें।' : 'Try a different keyword or ask Krishi AI above.'}</p>
             </div>
           `}
         </div>
@@ -273,6 +423,7 @@ export function renderKnowledgePage() {
     `;
 
     page.querySelector('#knowledge-back-btn')?.addEventListener('click', () => {
+      stopSpeech();
       window.history.back();
     });
 
@@ -292,15 +443,14 @@ export function renderKnowledgePage() {
     const askBtn = page.querySelector('#ask-ai-btn');
     const askAnswer = page.querySelector('#ask-ai-answer');
 
-    askForm?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const q = askInput?.value?.trim();
+    async function submitAiQuery(queryText) {
+      const q = String(queryText || '').trim();
       if (!q) return;
 
       askBtn.disabled = true;
       askBtn.textContent = isHi ? 'सोच रहा है...' : 'Thinking...';
       askAnswer.style.display = 'block';
-      askAnswer.innerHTML = `<div style="display:flex;align-items:center;gap:0.5rem"><span class="spinner spinner-sm"></span> <span>${isHi ? 'AI विशेषज्ञ से सलाह ली जा रही है...' : 'Consulting Krishi AI agronomist...'}</span></div>`;
+      askAnswer.innerHTML = `<div style="display:flex;align-items:center;gap:0.6rem"><span class="spinner spinner-sm"></span> <span>${isHi ? 'कृषि AI विशेषज्ञ सलाह तैयार कर रहा है...' : 'Consulting Krishi AI agronomist...'}</span></div>`;
 
       try {
         const res = await fetch(`${getApiBaseUrl()}/api/voice/query`, {
@@ -311,34 +461,71 @@ export function renderKnowledgePage() {
         const json = await res.json();
         if (json.ok && json.data) {
           const ans = json.data;
+          const answerText = String(ans.answer || '');
+          const points = Array.isArray(ans.keyPoints) ? ans.keyPoints : [];
           askAnswer.innerHTML = `
-            <div style="margin-bottom:0.5rem;font-weight:600;color:var(--green-700)">🌾 Krishi AI Advisory:</div>
-            <div style="margin-bottom:0.75rem">${ans.answer || ''}</div>
-            ${ans.keyPoints?.length ? `
-              <div style="font-size:0.82rem;font-weight:600;margin-bottom:0.25rem;color:var(--text-muted)">${isHi ? 'मुख्य बातें:' : 'Key Points:'}</div>
-              <ul style="margin:0 0 0.5rem 1.25rem;padding:0">
-                ${ans.keyPoints.map(kp => `<li>${kp}</li>`).join('')}
+            <div class="ai-answer-header">
+              <strong>🌾 ${isHi ? 'कृषि AI सलाह:' : 'Krishi AI Advisory:'}</strong>
+              <button type="button" class="knowledge-listen-btn" id="ai-answer-listen">🔊 ${isHi ? 'सुनें' : 'Listen'}</button>
+            </div>
+            <p class="ai-answer-text">${escapeHtml(answerText)}</p>
+            ${points.length ? `
+              <div class="ai-answer-points-title">${isHi ? 'मुख्य बातें:' : 'Key Action Points:'}</div>
+              <ul class="ai-answer-points">
+                ${points.map((kp) => `<li>${escapeHtml(String(kp))}</li>`).join('')}
               </ul>
             ` : ''}
           `;
+          page.querySelector('#ai-answer-listen')?.addEventListener('click', () => {
+            speakText(`${answerText} ${points.join('. ')}`, '__ai_answer__', lang);
+          });
         } else {
-          askAnswer.innerHTML = `<span style="color:var(--red-500)">⚠️ ${json.message || 'Could not answer query.'}</span>`;
+          askAnswer.innerHTML = `<span style="color:var(--red-500)">⚠️ ${escapeHtml(json.message || 'Could not answer query.')}</span>`;
         }
-      } catch (err) {
-        askAnswer.innerHTML = `<span style="color:var(--red-500)">⚠️ ${isHi ? 'कनेक्शन में समस्या आई।' : 'Connection error.'}</span>`;
+      } catch {
+        askAnswer.innerHTML = `<span style="color:var(--red-500)">⚠️ ${isHi ? 'सर्वर से संपर्क नहीं हो सका।' : 'Connection error.'}</span>`;
       } finally {
         askBtn.disabled = false;
-        askBtn.textContent = `✨ ${isHi ? 'पूछें' : 'Ask AI'}`;
+        askBtn.textContent = `✨ ${isHi ? 'AI सलाह पाएं' : 'Ask AI'}`;
       }
+    }
+
+    askForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitAiQuery(askInput?.value);
     });
 
-    page.querySelectorAll('.filter-tabs button').forEach((btn) => {
+    page.querySelectorAll('.quick-prompt-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const q = chip.getAttribute('data-prompt') || '';
+        if (askInput) askInput.value = q;
+        submitAiQuery(q);
+      });
+    });
+
+    page.querySelectorAll('.knowledge-listen-btn[data-topic-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-topic-id');
+        const topic = KNOWLEDGE_TOPICS.find((item) => item.id === id);
+        if (!topic) return;
+        const text = [
+          topic.title[lang] || topic.title.en,
+          topic.summary[lang] || topic.summary.en,
+          ...(topic.details[lang] || topic.details.en)
+        ].join('. ');
+        speakText(text, id, lang);
+      });
+    });
+
+    page.querySelectorAll('.k-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         currentCategory = btn.getAttribute('data-cat') || 'all';
         render();
       });
     });
   }
+
+  window.addEventListener('hashchange', stopSpeech, { once: true });
 
   render();
   app.appendChild(page);

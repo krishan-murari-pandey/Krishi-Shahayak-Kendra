@@ -2,7 +2,7 @@
 // Seller Dashboard — MongoDB backed
 // ============================================================
 import { navigate } from '../router.js';
-import { t } from '../i18n/index.js';
+import { t, getCurrentLang } from '../i18n/index.js';
 import { createAppShell } from '../components/AppShell.js';
 import { getCurrentUser, apiFetchProducts, apiDeleteProduct, apiFetchSellerOrders } from '../store.js';
 import { showToast } from '../components/Toast.js';
@@ -103,6 +103,11 @@ export async function renderSellerDashboard() {
             <div class="tool-icon">+</div>
             <h3>${t('addProduct')}</h3>
             <p>${t('marketplaceListingDesc')}</p>
+          </a>
+          <a class="tool-card soil" href="#/iot" id="tool-iot">
+            <div class="tool-icon">📡</div>
+            <h3>${getCurrentLang() === 'hi' ? 'स्मार्ट IoT सिंचाई' : 'Smart IoT Monitor'}</h3>
+            <p>${getCurrentLang() === 'hi' ? 'लाइव मिट्टी की नमी और पंप स्थिति देखें' : 'Live ESP32 soil moisture & pump telemetry'}</p>
           </a>
         </div>
       </div>

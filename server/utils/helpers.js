@@ -44,7 +44,9 @@ function createEmptyLocalDb() {
     users: [],
     products: [],
     purchases: [],
-    expertRequests: []
+    expertRequests: [],
+    iotDevices: [],
+    iotReadings: []
   };
 }
 

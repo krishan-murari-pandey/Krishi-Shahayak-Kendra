@@ -1013,9 +1013,10 @@ body.night-mode .navbar-brand {
   color: #f0f4fc !important;
 }
 body.night-mode .brand-icon {
-  background: linear-gradient(135deg, #0b152d, #040916);
-  border-color: rgba(74, 144, 226, 0.4);
-  color: #abc0d6;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  border-color: rgba(96, 165, 250, 0.45) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
 }
 body.night-mode .dropdown-item {
   color: #abc0d6 !important;
@@ -1107,22 +1108,33 @@ body.night-mode .role-btn.active {
 
 /* Navbar overrides for Night Mode */
 body.night-mode .navbar {
-  background: rgba(6, 12, 27, 0.90) !important;
-  border-bottom: 1px solid rgba(74, 144, 226, 0.16) !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45) !important;
+  background: rgba(6, 12, 27, 0.86) !important;
+  border-bottom: 1px solid rgba(74, 144, 226, 0.2) !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.night-mode .navbar-links {
+  background: rgba(15, 23, 42, 0.65) !important;
+  border-color: rgba(74, 144, 226, 0.22) !important;
 }
 
 body.night-mode .nav-link {
-  color: var(--text-secondary) !important;
+  color: #cbd5e1 !important;
 }
 
-body.night-mode .nav-link:hover,
+body.night-mode .nav-link:hover {
+  color: #ffffff !important;
+  background: rgba(59, 130, 246, 0.18) !important;
+}
+
 body.night-mode .nav-link.active {
-  color: var(--accent) !important;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.4) !important;
 }
 
-body.night-mode .nav-link::after {
-  background: var(--accent) !important;
+body.night-mode .navbar-user .user-role {
+  color: #86efac !important;
 }
 
 /* Language selector dropdown overrides in Night Mode */

@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import dotenv from 'dotenv';
+import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
@@ -11,6 +12,7 @@ import rateLimit from 'express-rate-limit';
 import { connectDB } from './config/db.js';
 import { PORT } from './config/index.js';
 import { apiError } from './utils/helpers.js';
+import { initSocketIO } from './socket.js';
 
 // Route Imports
 import authRouter from './routes/auth.js';
@@ -99,6 +101,14 @@ const aiLimiter = rateLimit({
   message: { success: false, error: 'ai_rate_limit', message: 'AI request limit reached. Wait a moment.' }
 });
 
+const iotLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: 'iot_rate_limit', message: 'IoT request limit reached. Slow down telemetry interval.' }
+});
+
 // Apply Global Rate Limiter
 app.use('/api', globalLimiter);
 
@@ -108,7 +118,7 @@ app.use('/api', globalLimiter);
 app.use('/api/auth', authLimiter, authRouter);
 app.use('/api/products', productsRouter);
 app.use('/api/purchases', purchasesRouter);
-app.use('/api/iot', iotRouter);
+app.use('/api/iot', iotLimiter, iotRouter);
 app.use('/api/expert', expertRouter);
 app.use('/api/admin', adminRouter);
 
@@ -154,9 +164,13 @@ app.use((err, req, res, next) => {
 // Server Start (Conditional for Serverless vs Local)
 // ============================================================
 if (process.env.VERCEL !== '1' && !process.env.VERCEL_ENV) {
-  app.listen(PORT, () => {
+  const httpServer = http.createServer(app);
+  initSocketIO(httpServer, allowedOrigins);
+
+  httpServer.listen(PORT, () => {
     console.log(`\n🌾 Krishi Sahayak Kendra Backend API Server`);
     console.log(`🚀 Running locally on http://localhost:${PORT}`);
+    console.log(`📡 Socket.IO real-time telemetry server active.`);
     console.log(`🔒 Security configurations and modular routes active.`);
   });
 }
